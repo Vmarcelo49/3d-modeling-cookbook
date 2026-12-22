@@ -8,6 +8,13 @@ plus working builders that turn a short description file into a finished `.glb`.
 
 ![Beach scene with two characters](previews/beach-print.png)
 
+## What the builders make
+
+Creatures, vehicles, weapons and modular buildings come out of the same kits: change the data
+file, change the look.
+
+![Catalog: quadrupeds and flying creatures, vehicles and weapons, modular buildings](previews/temas-novos.png)
+
 ## What is in the box
 
 | Path | What it is |
@@ -46,16 +53,34 @@ off, for instance) will not render the pictures.
 
 ## The loop that decides quality
 
-Build, open the review picture, name the largest fault, fix it, rebuild. The first version is
-never the final one; seeing a fault and leaving it is the most common reason for poor results.
+Build, open the review picture, name the largest fault, fix it, rebuild. The picture holds every
+view, a walking pose, head close-ups and the checks, so one glance says what to fix next. The
+first version is never the final one; seeing a fault and leaving it is the most common reason for
+poor results.
+
+![Review sheet: whole body, walking pose, head close-ups, scale](previews/boy-review.png)
+
+## Effects, weather and auras
+
+Water, wind, grass, rain and status auras are shaders and particles, not meshes: the same kit
+covers calm anime seas, realistic water, mirror lakes, storms, rain with puddles, swamps, lava
+crust and auras that climb a body from the feet. They live in code (`starters/effects/fx.js`),
+so they travel with the game, not the `.glb`.
+
+![Effects grid: water styles, weather, swamps, lava, auras](previews/efeitos.png)
+
+## Scale
+
+Files are in meters at the height you set (woman 1.60 m, man 1.75 m by default), so models fit
+together in the engine; the same kit rebuilds a whole world in chibi scale when the game needs it.
+
+![Scale chart: normal world versus chibi world, with real dimensions](previews/tamanhos.png)
 
 ## Notes
 
-- Effects (water, weather, auras) are shaders and particles: they live in code
-  (`starters/effects/fx.js`), not in the `.glb`. The page the builder writes moves; the game gets
-  `fx.js` plus the few lines in the effects guide.
-- Models are exported rigged (A-pose, skeleton, weights) in meters at the height you set
-  (woman 1.60 m, man 1.75 m by default).
+- Models are exported rigged (A-pose, skeleton, weights) in meters at the height you set.
+- For a game, copy `fx.js` next to your code and follow the few lines in the effects guide;
+  `fx.status(model)` puts an aura on any skinned model.
 - Designs are original: a style reference is never a request to copy an existing character.
 
 ![Anime cast](previews/anime-dupla.png) ![Chibi cast](previews/elenco-chibi.png)
