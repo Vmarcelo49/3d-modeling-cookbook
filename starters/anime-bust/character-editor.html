@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Character editor</title>
+<meta name="claude:search" content="Anime-style 3D character editor built with three.js. Change face, eyes, hair and colors, rotate and zoom, with outlines over a blue sky.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+html,body{height:100%;margin:0}
+body{background:linear-gradient(#3fa9f5,#bfeaff 70%,#fff6d8);color:#173a5e;font:15px Georgia,serif;overflow:hidden}
+canvas{display:block;touch-action:none;cursor:grab}
+#ui{position:fixed;left:0;right:0;bottom:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom,0px));display:flex;gap:12px;justify-content:center;align-items:center;flex-wrap:wrap}
+button{font:inherit;background:#e6e2da;color:#23282b;border:0;border-radius:4px;padding:8px 16px;cursor:pointer}
+#msg{position:fixed;top:45%;width:100%;text-align:center}
+body{display:flex}#view{flex:1;min-width:0;min-height:0}
+#panel{width:260px;overflow-y:auto;padding:16px;background:#fffaf0}
+#panel h2{font-size:17px;margin:18px 0 8px}
+#panel label{display:block;margin:8px 0}
+#panel input,#panel select{display:block;width:100%;font:inherit}
+button{background:#173a5e;color:#fff}
+@media(max-width:700px){body{flex-direction:column}#panel{width:auto;height:42%}}
+</style>
+</head>
+<body>
+<div id="msg">Sculpting the bust…</div>
+<div id="view"></div><div id="panel"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const DEF={style:'short',hair:'#e8a93c',iris:'#2fbfa8',skin:'#ffd9bd',bg:'#3fa9f5',jaw:1,chin:0,cheek:1,nose:0,eye:1,tall:1,gap:.27,brow:0,thick:1,mw:.14,smile:.02,blush:.55};
+let P={...DEF};
+try{P={...DEF,...JSON.parse(localStorage.getItem('char'))}}catch(e){}
+const {abs,min,max,sqrt,hypot,sin,floor}=Math;
+const clamp=(x,a=0,b=1)=>min(b,max(a,x));
+const smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a));return t*t*(3-2*t)};
+const mix=(a,b,t)=>a+(b-a)*t;
+function hash(x,y,z){const s=sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-floor(s)}
+function noise(x,y,z){
+  const i=floor(x),j=floor(y),k=floor(z),u=smooth(0,1,x-i),v=smooth(0,1,y-j),w=smooth(0,1,z-k);
+  const l=(b,c)=>mix(hash(i,j+b,k+c),hash(i+1,j+b,k+c),u);
+  return mix(mix(l(0,0),l(1,0),v),mix(l(0,1),l(1,1),v),w);
+}
+// Distance fields
+function ell(x,y,z,cx,cy,cz,a,b,c){
+  x-=cx;y-=cy;z-=cz;
+  const k0=hypot(x/a,y/b,z/c),k1=hypot(x/(a*a),y/(b*b),z/(c*c));
+  return k1?k0*(k0-1)/k1:-min(a,b,c);
+}
+function cap(x,y,z,ax,ay,az,bx,by,bz,r1,r2=r1){
+  const dx=bx-ax,dy=by-ay,dz=bz-az;
+  const t=clamp(((x-ax)*dx+(y-ay)*dy+(z-az)*dz)/(dx*dx+dy*dy+dz*dz));
+  return hypot(x-ax-dx*t,y-ay-dy*t,z-az-dz*t)-mix(r1,r2,t);
+}
+const uni=(a,b,k)=>{const h=clamp(.5+.5*(b-a)/k);return mix(b,a,h)-k*h*(1-h)};
+const sub=(d,c,k)=>-uni(-d,c,k);
+
+function hairMask(x,y,z){
+  const line=z>0?mix(.12,.68,smooth(.05,.65,z))-.05*smooth(.25,.45,abs(x))
+                :mix(.12,-.38,smooth(0,.6,-z));
+  return smooth(line-.04,line+.07,y+(noise(x*14,y*14,z*14)-.5)*.07);
+}
+
+function sdf(px,y,z){
+  const x=abs(px); // symmetry
+  let d=ell(x,y,z,0,.25,-.08,.76,.85,.92);
+  d=uni(d,ell(x,y,z,0,-.14,.2,.63,.78,.66),.2);
+  d=uni(d,cap(x,y,z,.52*P.jaw,-.38,.05,.14*P.jaw,-.78-P.chin,.6,.15),.2);
+  d=uni(d,ell(x,y,z,0,-.79-P.chin,.66,.23*P.jaw,.15,.17),.13);
+  d=uni(d,ell(x,y,z,.4*P.cheek,-.12,.54,.21*P.cheek,.15,.21),.14);
+  d=uni(d,cap(x,y,z,.07,.21,.81,.45,.2,.68,.09,.07),.13);
+  d=sub(d,ell(x,y,z,.27+(P.gap-.27),.045,.9,.23*P.eye,.16*P.tall,.2),.1);
+  // eyelids: spherical shell with almond opening
+  const ex=x-P.gap,ey=y-.04,ez=z-.6;
+  const open=(hypot(ex/(.152*P.eye),(ey+.12*ex*ex-.12*ex)/(.088*P.tall))-1)*.088;
+  d=uni(d,max(hypot(ex,ey,ez)-.188,-max(open,-ez)),.035);
+  d=max(d,-max(hypot(ex,ey,ez)-.158,open));
+  // nose
+  // thin bridge, small tip, smooth underside, no nostrils
+  d=uni(d,cap(x,y,z,0,.08,.8,0,-.27,.975+P.nose,.022,.038),.09);
+  d=uni(d,cap(x,y,z,0,-.275,.965+P.nose,0,-.33,.84,.034,.03),.06);
+  // (realistic mouth removed for the anime style)
+  // ears
+  let ear=ell(x,y,z,.76,-.05,-.08,.1,.25,.15);
+  ear=sub(ear,ell(x,y,z,.86,-.03,-.05,.07,.16,.085),.035);
+  ear=uni(ear,hypot(x-.78,y+.08,z-.03)-.045,.03);
+  d=uni(d,ear,.05);
+  // short hair volume
+  if(y>-.45){
+    const h=hairMask(x,y,z)*(1-(1-smooth(.2,.3,hypot(y+.05,z+.08)))*smooth(.6,.7,x));
+    if(h>0)d-=h*(.035+.022*noise(px*17,y*9,z*17));
+  }
+  // neck and shoulders
+  let b=cap(x,y,z,0,-.45,-.08,0,-1.5,-.16,.4,.45);
+  b=uni(b,cap(x,y,z,.4,-.38,-.08,.09,-1.45,.2,.09),.14);
+  b=uni(b,cap(x,y,z,.2,-.95,-.28,.95,-1.63,-.2,.17,.22),.28);
+  b=uni(b,ell(x,y,z,0,-1.9,-.14,1.45,.5,.6),.3);
+  b=uni(b,cap(x,y,z,.11,-1.52,.3,.85,-1.48,.17,.05),.12);
+  d=uni(d,b,.13);
+  return max(d,-1.95-y);
+}
+
+// Surface nets meshing
+function mesh(h){
+  const lo=[-1.6,-2.02,-1.15],n=[3.2,3.4,2.4].map(s=>Math.ceil(s/h)+1);
+  const [nx,ny,nz]=n,st=[1,nx,nx*ny],f=new Float32Array(nx*ny*nz);
+  // narrow band: refine only near the surface
+  const B=5;
+  for(let K=0;K<nz;K+=B)for(let J=0;J<ny;J+=B)for(let I=0;I<nx;I+=B){
+    const far=sdf(lo[0]+(I+2)*h,lo[1]+(J+2)*h,lo[2]+(K+2)*h),skip=abs(far)>8*h;
+    for(let k=K;k<min(K+B,nz);k++)for(let j=J;j<min(J+B,ny);j++)for(let i=I;i<min(I+B,nx);i++)
+      f[i+nx*(j+ny*k)]=skip?far:sdf(lo[0]+i*h,lo[1]+j*h,lo[2]+k*h);
+  }
+  const id=new Int32Array(f.length),pos=[],idx=[];
+  for(let k=0;k<nz-1;k++)for(let j=0;j<ny-1;j++)for(let i=0;i<nx-1;i++){
+    const p=i+nx*(j+ny*k);let s=[0,0,0],c=0;
+    for(let a=0;a<3;a++){
+      const u=(a+1)%3,v=(a+2)%3;
+      for(let e=0;e<4;e++){
+        const o=[0,0,0];o[u]=e&1;o[v]=e>>1;
+        const q=p+o[0]+o[1]*nx+o[2]*nx*ny,A=f[q],B=f[q+st[a]];
+        if((A<0)!==(B<0)){o[a]=A/(A-B);s[0]+=o[0];s[1]+=o[1];s[2]+=o[2];c++}
+      }
+    }
+    if(c){id[p]=pos.length/3;pos.push(lo[0]+(i+s[0]/c)*h,lo[1]+(j+s[1]/c)*h,lo[2]+(k+s[2]/c)*h)}
+  }
+  for(let k=1;k<nz-1;k++)for(let j=1;j<ny-1;j++)for(let i=1;i<nx-1;i++){
+    const p=i+nx*(j+ny*k);
+    for(let a=0;a<3;a++){
+      const inside=f[p]<0;
+      if(inside===(f[p+st[a]]<0))continue;
+      const u=st[(a+1)%3],v=st[(a+2)%3];
+      const q=[id[p-u-v],id[p-v],id[p],id[p-u]];
+      if(!inside)q.reverse();
+      idx.push(q[0],q[1],q[2],q[0],q[2],q[3]);
+    }
+  }
+  return {pos,idx};
+}
+
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const rgb=h=>new THREE.Color(h).toArray();
+const DARK=0x3b1f1a;
+function paint(pos){
+  const out=[],c=new THREE.Color(),skin=new THREE.Color(P.skin),hc=new THREE.Color(P.hair),blush=new THREE.Color(0xff9a90);
+  for(let i=0;i<pos.length;i+=3){
+    const X=pos[i],y=pos[i+1],z=pos[i+2],x=abs(X);
+    c.copy(skin);
+    c.lerp(blush,P.blush*(1-smooth(.06,.2,hypot(x-.43,(y+.2)*1.8,z-.66))));
+    const ear=x>.66&&hypot(y+.05,z+.08)<.28;
+    if(y>-.45&&!ear)c.lerp(hc,smooth(.4,.6,hairMask(x,y,z)));
+    out.push(c.r,c.g,c.b);
+  }
+  return out;
+}
+const vert=`varying vec3 vC,vN,vP,vO;void main(){vC=color;vO=position;vN=normalize(mat3(modelMatrix)*normal);
+  vec4 w=modelMatrix*vec4(position,1.);vP=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+const cel=new THREE.ShaderMaterial({vertexColors:true,vertexShader:vert,fragmentShader:`varying vec3 vC,vN,vP,vO;
+  void main(){vec3 N=normalize(vN),E=normalize(cameraPosition-vP);
+  float lit=smoothstep(-.015,.015,dot(N,normalize(vec3(-.5,.45,.75)))-.12);
+  vec3 c=vC*mix(vec3(.82,.62,.72),vec3(1.02,1.,.97),lit);
+  c+=.16*step(.74,1.-max(dot(N,E),0.))*step(.35,dot(N,normalize(vec3(.8,.1,-.5))));
+  gl_FragColor=vec4(c,1.);}`});
+const ink=new THREE.ShaderMaterial({side:THREE.BackSide,vertexShader:
+  `void main(){gl_Position=projectionMatrix*modelViewMatrix*vec4(position+normal*.013,1.);}`,
+  fragmentShader:`void main(){gl_FragColor=vec4(.24,.1,.1,1.);}`});
+const eyeMat=new THREE.ShaderMaterial({uniforms:{iris:{value:new THREE.Color()}},vertexColors:true,vertexShader:vert,fragmentShader:`uniform vec3 iris;varying vec3 vC,vN,vP,vO;
+  void main(){vec3 d=normalize(vO);vec2 p=d.xy;float r=length(p)/.46;
+  vec3 c=mix(vec3(1.),vec3(.72,.76,.9),smoothstep(.12,.14,p.y+.14));
+  if(d.z>0.&&r<1.){c=mix(min(iris*1.35,1.),iris*.22,smoothstep(-.7,.5,p.y/.46));
+    if(r<.42)c=vec3(.03,.06,.12);if(r>.86)c=vec3(.05,.1,.2);}
+  if(d.z>0.&&(length(p-vec2(-.16,.17))<.11||length(p-vec2(.15,-.18))<.05))c=vec3(1.);
+  gl_FragColor=vec4(c,1.);}`});
+
+// tapered tube: locks, brows, lashes
+function tube(curve,radial,w,th,color,shape){
+  const N=20,M=10,p=[],c=[],idx=[],k=rgb(color);
+  for(let i=0;i<=N;i++){
+    const t=i/N,q=curve.getPoint(t),tg=curve.getTangent(t),n=radial(q).normalize();
+    const side=tg.clone().cross(n).normalize(),up=side.clone().cross(tg).normalize(),f=shape(t);
+    for(let j=0;j<M;j++){
+      const a=j/M*Math.PI*2,v=q.clone().addScaledVector(side,Math.cos(a)*w*f).addScaledVector(up,Math.sin(a)*th*f);
+      p.push(v.x,v.y,v.z);c.push(...k);
+      if(i<N){const o=i*M+j,r=i*M+(j+1)%M;idx.push(o,o+M,r,r,o+M,r+M)}
+    }
+  }
+  const g=new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));
+  g.setIndex(idx);g.computeVertexNormals();return g;
+}
+
+function build(){
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(min(devicePixelRatio,2));
+  const view=document.getElementById('view');view.prepend(renderer.domElement);
+  const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(28,1,.1,100);
+  const bust=new THREE.Group();scene.add(bust);
+  const add=(g,line=true)=>{bust.add(new THREE.Mesh(g,cel));if(line)bust.add(new THREE.Mesh(g,ink))};
+
+  const body=new THREE.Group(),parts=new THREE.Group();bust.add(body,parts);
+  const put=(grp,g,line=true,mat=cel)=>{grp.add(new THREE.Mesh(g,mat));if(line)grp.add(new THREE.Mesh(g,ink))};
+  const clear=grp=>{grp.children.forEach(m=>m.geometry.dispose());grp.clear()};
+  let g,pos;
+  const recolor=()=>g.setAttribute('color',new THREE.Float32BufferAttribute(paint(pos),3));
+  function makeBody(){
+    clear(body);
+    const m=mesh(.019),nor=[],e=.012;pos=m.pos;
+    for(let i=0;i<pos.length;i+=3){
+      const x=pos[i],y=pos[i+1],z=pos[i+2];
+      const v=V(sdf(x+e,y,z)-sdf(x-e,y,z),sdf(x,y+e,z)-sdf(x,y-e,z),sdf(x,y,z+e)-sdf(x,y,z-e)).normalize();
+      nor.push(v.x,v.y,v.z);
+    }
+    g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
+    g.setIndex(m.idx);recolor();put(body,g);
+  }
+  const C=V(0,.25,-.08),radial=q=>q.clone().sub(C);
+  const onHead=(el,az,off)=>{
+    const d=V(Math.cos(el)*Math.sin(az),Math.sin(el),Math.cos(el)*Math.cos(az));let r=1.6;
+    while(r>.3&&sdf(C.x+d.x*r,C.y+d.y*r,C.z+d.z*r)>0)r-=.01;
+    return C.clone().addScaledVector(d,r+off);
+  };
+  const front=(x,y)=>{let z=1.3;while(z>0&&sdf(x,y,z)>0)z-=.005;return V(x,y,z+.01)};
+  const line=(pts,rad,w,th,color,shape)=>put(parts,tube(new THREE.CatmullRomCurve3(pts),rad,w,th,color,shape),false);
+  function makeHair(){
+    const st=P.style;if(st==='shaved')return;
+    const light=new THREE.Color(P.hair).offsetHSL(0,0,.07).getHex();
+    const spike=st==='spiky',hang=st==='long'?-1.65:st==='bob'?-.7:0;
+    for(let layer=0;layer<2;layer++)for(let i=0;i<22;i++){
+      const az=(i+layer*.5)/22*Math.PI*2-Math.PI,a=abs(az),j=hash(i,layer,3),down=hang&&a>1.05;
+      let end=(a<1?.34+.12*a:a<1.7?mix(.46,.12,(a-1)/.7):mix(.12,-.55,(a-1.7)/1.44))+(j-.5)*.16+layer*.22;
+      if(down)end=.05;
+      const pts=[0,.25,.5,.75,1].map(t=>onHead(mix(1.45,end,t),az+(t*t-.3)*(spike?.2:.45),
+        .02+layer*.035+.07*sin(t*Math.PI)+(spike?t*t*(.12+j*.3):t===1?.05:0)));
+      if(down){
+        const q=pts[4],low=hang+j*.2+layer*.12;
+        for(const t of [.33,.66,1])pts.push(V(q.x*(1+.18*sin(t*2.6)),mix(q.y,low,t),q.z-(hang<-1?.3*t:0)));
+      }
+      put(parts,tube(new THREE.CatmullRomCurve3(pts),radial,(spike?.11:.14)+j*.04,.05,layer?light:P.hair,
+        t=>sqrt(max(0,1-t*t*t))*(.5+.5*smooth(0,.3,t))));
+    }
+  }
+  const eg=new THREE.SphereGeometry(.165,64,48);
+  eg.setAttribute('color',new THREE.Float32BufferAttribute(new Float32Array(eg.attributes.position.count*3),3));
+  function makeParts(){
+    parts.children.forEach(m=>{if(m.geometry!==eg)m.geometry.dispose()});parts.clear();
+    eyeMat.uniforms.iris.value.set(P.iris);
+    const browColor=new THREE.Color(P.hair).multiplyScalar(.6).getHex();
+    for(const s of [-1,1]){
+      const eye=new THREE.Mesh(eg,eyeMat);eye.position.set(P.gap*s,.04,.6);parts.add(eye);
+      const brow=[[-.17,.23,-1],[-.03,.285,-.3],[.1,.285,.3],[.2,.235,1]].map(([x,y,k])=>front((P.gap+x)*s,y+(P.tall-1)*.08+k*P.brow));
+      line(brow,radial,.024*P.thick,.018,browColor,t=>.35+.65*sin(Math.PI*(.1+t*.85)));
+      const lash=[-1,-.6,-.2,.2,.6,1,1.13].map(t=>{
+        const ex=t*.152*P.eye,ey=(t>1?.045/.09:sqrt(1-t*t))*.09*P.tall-.12*ex*ex+.12*ex;
+        return V(s*(P.gap+ex),.04+ey,.6+sqrt(max(0,.0372-ex*ex-ey*ey)));
+      });
+      line(lash,q=>q.clone().sub(eye.position),.022,.015,DARK,t=>.25+.75*smooth(0,.75,t)*(1-.8*smooth(.85,1,t)));
+    }
+    const mouth=[-1,-.5,0,.5,1].map(t=>front(t*P.mw,-.535+P.smile*t*t));
+    line(mouth,radial,.011,.008,0x8c3b3b,t=>.2+.8*sin(Math.PI*t));
+    makeHair();
+  }
+  const bg=new THREE.CylinderGeometry(.62,.72,.55,64);
+  const bc=[];for(let i=0;i<bg.attributes.position.count;i++)bc.push(...rgb(0x2f6fa8));
+  bg.setAttribute('color',new THREE.Float32BufferAttribute(bc,3));bg.translate(0,-2.22,-.14);put(bust,bg);
+
+  let ry=.45,rx=.04,zoom=1,pinch=0;
+  const pts=new Map(),el=renderer.domElement;
+  const draw=()=>{
+    bust.rotation.set(rx,ry,0);
+    const t=Math.tan(14*Math.PI/180);
+    const dist=max(2.2/t,1.7/(t*cam.aspect))*zoom;
+    cam.position.set(0,-.55,dist);cam.lookAt(0,-.55,0);
+    renderer.render(scene,cam);
+  };
+  const size=()=>{renderer.setSize(view.clientWidth,view.clientHeight);cam.aspect=view.clientWidth/view.clientHeight;cam.updateProjectionMatrix();draw()};
+  el.onpointerdown=ev=>{el.setPointerCapture(ev.pointerId);pts.set(ev.pointerId,[ev.clientX,ev.clientY]);pinch=0};
+  el.onpointerup=el.onpointercancel=ev=>{pts.delete(ev.pointerId);pinch=0};
+  el.onpointermove=ev=>{
+    const old=pts.get(ev.pointerId);if(!old)return;
+    pts.set(ev.pointerId,[ev.clientX,ev.clientY]);
+    if(pts.size===1){ry+=(ev.clientX-old[0])*.008;rx=clamp(rx+(ev.clientY-old[1])*.004,-.35,.35)}
+    else{const [a,b]=[...pts.values()],d=hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom=clamp(zoom*pinch/d,.45,1.6);pinch=d}
+    draw();
+  };
+  el.addEventListener('wheel',ev=>{ev.preventDefault();zoom=clamp(zoom*(1+ev.deltaY*.001),.45,1.6);draw()},{passive:false});
+  addEventListener('resize',size);size();
+  const panel=document.getElementById('panel'),msg=document.getElementById('msg');
+  const fields=[['Hair'],['style','Style',['short','spiky','bob','long','shaved']],['hair','Color'],
+    ['Face'],['skin','Skin'],['jaw','Jaw',.75,1.3],['chin','Chin',-.07,.1],['cheek','Cheeks',.85,1.18],['nose','Nose',-.05,.08],['blush','Blush',0,1],
+    ['Eyes'],['iris','Color'],['eye','Width',.8,1.08],['tall','Height',.55,1.2],['gap','Spacing',.24,.31],['brow','Brow tilt',-.05,.05],['thick','Brow thickness',.5,2],
+    ['Mouth and background'],['mw','Mouth width',.07,.22],['smile','Smile',-.03,.05],['bg','Sky color']];
+  const shape=['jaw','chin','cheek','nose','eye','tall','gap'];
+  const sky=()=>document.body.style.background=`linear-gradient(${P.bg},#fff6d8)`;
+  function apply(key){
+    try{localStorage.setItem('char',JSON.stringify(P))}catch(e){}
+    msg.textContent='Updating…';msg.hidden=false;
+    setTimeout(()=>{
+      if(!key||shape.includes(key))makeBody();else if(['hair','skin','blush'].includes(key))recolor();
+      makeParts();sky();draw();msg.hidden=true;
+    },30);
+  }
+  function form(){
+    panel.innerHTML='<div><button id="rnd">Randomize</button> <button id="rst">Reset</button></div>';
+    for(const [key,label,a,b] of fields){
+      if(!label){panel.insertAdjacentHTML('beforeend',`<h2>${key}</h2>`);continue}
+      const row=document.createElement('label');row.textContent=label;
+      const el=document.createElement(Array.isArray(a)?'select':'input');
+      if(Array.isArray(a))a.forEach(o=>el.add(new Option(o,o)));
+      else if(a===undefined)el.type='color';
+      else{el.type='range';el.min=a;el.max=b;el.step=(b-a)/100}
+      el.value=P[key];
+      el.onchange=()=>{P[key]=el.type==='range'?+el.value:el.value;apply(key)};
+      row.append(el);panel.append(row);
+    }
+    panel.querySelector('#rst').onclick=()=>{P={...DEF};form();apply()};
+    panel.querySelector('#rnd').onclick=()=>{
+      const pick=a=>a[Math.random()*a.length|0];
+      for(const [key,label,a,b] of fields){
+        if(!label)continue;
+        if(Array.isArray(a))P[key]=pick(a);else if(a!==undefined)P[key]=mix(a,b,.15+Math.random()*.7);
+      }
+      P.hair=pick(['#e8a93c','#5a3522','#20202c','#c8452f','#e9e6f2','#3f7fd0','#e86a9a','#4f9b63']);
+      P.iris=pick(['#2fbfa8','#3d7be0','#8a5a2b','#c23b4e','#7b52c7','#5c9e3a']);
+      P.skin=pick(['#ffe4d0','#ffd9bd','#eeb98f','#c98a62','#8d5a41']);
+      form();apply();
+    };
+  }
+  form();apply();
+}
+setTimeout(()=>{try{build()}catch(err){document.getElementById('msg').textContent='Could not create the 3D view. Check that WebGL is enabled. ('+err.message+')'}},50);
+</script>
+</body>
+</html>

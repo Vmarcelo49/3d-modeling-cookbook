@@ -1,0 +1,35 @@
+/* Ready toy objects for `add`: { item: 'chef-hat', colors: [...] } plus on, at, turn, scale. Lists of simple shapes (starters/parts.js), so each is also an example to copy into `parts`.
+ * Unit: one head height. On `head` the origin is the middle of the head: chin -.5, crown +.5, hair surface about .55 up, .5 to the sides, +z front.
+ * On `carry` (pose: 'carry') the origin lies between both hands; on `hand.L/.R` it is the middle of the mitten, +y up. */
+const box = (size, at, color, x = {}) => ({ shape: 'box', size, at, color, ...x }), ball = (size, at, color, x = {}) => ({ shape: 'ball', size, at, color, ...x }), cyl = (d, h, at, color, x = {}) => ({ shape: 'cylinder', size: [d, h], at, color, sides: 24, ...x });
+const lathe = (points, at, color, x = {}) => ({ shape: 'lathe', points, at, color, sides: 28, ...x }), ring = (d, t, at, color, x = {}) => ({ shape: 'ring', size: [d, t], at, color, ...x }), tube = (points, size, color, x = {}) => ({ shape: 'tube', points, size, color, ...x });
+module.exports = {
+  // ---- head
+  'chef-hat': { on: 'head', colors: ['#fffaf0', '#efe4d2'], make: (c, band) => [lathe([[.3, 0], [.315, .03], [.315, .17], [.3, .2]], [0, .42, -.03], band), ...[0, 1, 2, 3, 4, 5].map(i => ball([.36, .34, .36], [Math.sin(i * 1.047) * .2, .75, Math.cos(i * 1.047) * .2 - .03], c)), ball([.5, .4, .5], [0, .82, -.03], c)] },
+  cap: { on: 'head', colors: ['#e8505b', '#ffffff'], make: (c, d) => [lathe([[.53, 0], [.535, .06], [.47, .24], [.27, .37], [0, .41]], [0, .2, -.03], c), ball([.72, .07, .6], [0, .22, .43], c, { turn: [10, 0, 0] }), ball([.09, .06, .09], [0, .61, -.03], d)] },
+  beanie: { on: 'head', colors: ['#46a2c8', '#ffffff'], make: (c, d) => [lathe([[.52, 0], [.545, .03], [.545, .12], [.52, .15]], [0, .14, -.02], d), lathe([[.515, 0], [.49, .16], [.33, .33], [0, .4]], [0, .26, -.02], c), ball([.2, .2, .2], [0, .7, -.02], d)] },
+  'straw-hat': { on: 'head', colors: ['#e8c778', '#d9604a'], make: (c, d) => [lathe([[.82, -.03], [.83, .0], [.52, .05], [.49, .24], [.36, .36], [0, .4]], [0, .24, -.03], c), lathe([[.52, .045], [.535, .06], [.515, .14], [.5, .15]], [0, .24, -.03], d)] },
+  'witch-hat': { on: 'head', colors: ['#5a3f8c', '#ffce3d'], make: (c, d) => [lathe([[.78, -.03], [.79, 0], [.5, .05], [.36, .36], [.17, .72], [.03, .92]], [0, .26, -.03], c), lathe([[.5, .05], [.52, .06], [.475, .17], [.46, .18]], [0, .26, -.03], d)] },
+  crown: { on: 'head', colors: ['#ffce3d', '#e8505b'], make: (c, d) => [lathe([[.29, 0], [.31, .02], [.32, .15], [.3, .15]], [0, .47, -.03], c), ...[0, 1, 2, 3, 4].map(i => ball([.1, .16, .1], [Math.sin(i * 1.2566) * .3, .64, Math.cos(i * 1.2566) * .3 - .03], c)), ball([.09, .09, .06], [0, .56, .29], d)] },
+  headband: { on: 'head', colors: ['#ff7a9c', '#ffffff'], make: (c, d) => [tube([[.52, -.1, 0], [.51, .2, 0], [.33, .5, 0], [0, .61, 0], [-.33, .5, 0], [-.51, .2, 0], [-.52, -.1, 0]], [.07], c), ...[1, -1].map(s => ball([.2, .17, .09], [.26 + s * .1, .58, .02], d, { turn: [0, 0, s * 20 - 25] })), ball([.08, .08, .1], [.26, .58, .03], c)] },
+  'animal-ears': { on: 'head', colors: ['#8a5a3c', '#ffc4b0'], make: (c, d) => [1, -1].flatMap(s => [ball([.3, .32, .16], [s * .34, .52, -.02], c), ball([.18, .2, .08], [s * .345, .53, .045], d)]) },
+  'bunny-ears': { on: 'head', colors: ['#ffffff', '#ffb8c4'], make: (c, d) => [1, -1].flatMap(s => [ball([.2, .66, .13], [s * .2, .8, -.02], c, { turn: [0, 0, s * -10] }), ball([.11, .48, .06], [s * .2, .8, .035], d, { turn: [0, 0, s * -10] })]) },
+  // ---- carried with both hands: pose: 'carry'
+  loaf: { on: 'carry', colors: ['#d98b3d', '#f3cf8e'], make: (c, d) => [ball([.44, .19, .2], [0, .02, .0], c), ...[-.11, 0, .11].map(x => ball([.05, .05, .15], [x, .098 - Math.abs(x) * .12, .005], d, { turn: [0, 28, 0] }))] },
+  basket: { on: 'carry', colors: ['#b98147', '#e8505b'], make: (c, d) => [lathe([[.13, -.1], [.15, -.09], [.19, .06], [.205, .08], [.18, .09]], [0, 0, 0], c), tube([[.18, .06, 0], [.16, .26, 0], [0, .33, 0], [-.16, .26, 0], [-.18, .06, 0]], [.035], c), ...[[-.07, .04], [.07, .05], [0, -.07]].map(([x, z]) => ball([.15, .14, .15], [x, .1, z], d))] },
+  box: { on: 'carry', colors: ['#7ac7ea', '#ffffff'], make: (c, d) => [box([.32, .24, .24], [0, .02, .02], c, { round: .025 }), box([.05, .25, .25], [0, .02, .02], d, { round: .01 }), ball([.12, .07, .06], [.05, .165, .02], d, { turn: [0, 0, 25] }), ball([.12, .07, .06], [-.05, .165, .02], d, { turn: [0, 0, -25] })] },
+  cake: { on: 'carry', colors: ['#ffe9c9', '#ff9db0'], make: (c, d) => [cyl(.42, .03, [0, -.06, .02], '#ffffff'), cyl(.32, .14, [0, .02, .02], c), cyl(.335, .05, [0, .1, .02], d), ball([.07, .07, .07], [0, .155, .02], '#e8505b')] },
+  plush: { on: 'carry', colors: ['#c99260', '#f0d3ad'], make: (c, d) => [ball([.2, .22, .17], [0, -.03, .02], c), ball([.24, .2, .19], [0, .15, .03], c), ...[1, -1].map(s => ball([.09, .09, .05], [s * .09, .24, .03], c)), ball([.11, .08, .06], [0, .125, .115], d)] },
+  // ---- one hand: pose: 'hold' (right) or 'hold.L'
+  balloon: { on: 'hand.R', colors: ['#e8505b', '#fff3dc'], make: (c, d) => [{ shape: 'cylinder', size: [.014, .85], at: [0, .4, 0], color: d }, ball([.36, .42, .36], [0, 1.02, 0], c)] },
+  flower: { on: 'hand.R', colors: ['#ffce3d', '#ffffff', '#5aa85a'], make: (c, d, g) => [cyl(.028, .42, [0, .12, 0], g), ...[0, 1, 2, 3, 4].map(i => ball([.11, .11, .05], [Math.sin(i * 1.2566) * .075, .36 + Math.cos(i * 1.2566) * .075, 0], d)), ball([.085, .085, .07], [0, .36, .015], c)] },
+  wand: { on: 'hand.R', colors: ['#8a5a3c', '#ffce3d'], make: (c, d) => [cyl(.035, .5, [0, .12, 0], c), ball([.15, .15, .15], [0, .4, 0], d, { glow: true })] },
+  sword: { on: 'hand.R', colors: ['#8a5a3c', '#ffce3d', '#dfe7ee'], make: (c, d, b) => [cyl(.05, .2, [0, 0, 0], c), box([.24, .05, .07], [0, .1, 0], d, { round: .02 }), lathe([[.055, .1], [.055, .5], [.004, .62]], [0, 0, 0], b, { flatten: .4, sides: 10 })] },
+  spoon: { on: 'hand.R', colors: ['#c08a52'], make: c => [cyl(.035, .5, [0, .12, 0], c), ball([.14, .18, .06], [0, .43, 0], c)] },
+  net: { on: 'hand.R', colors: ['#8a5a3c', '#d8f0ea'], make: (c, d) => [cyl(.035, .8, [0, .25, 0], c), ring(.32, .035, [0, .8, 0], c, { turn: [90, 0, 0] }), ball([.28, .28, .22], [0, .8, -.06], d)] },
+  // ---- body
+  backpack: { on: 'chest', colors: ['#f6a445', '#8a5a3c'], make: (c, d) => [box([.32, .36, .18], [0, -.07, -.2], c, { round: .06 }), box([.24, .15, .06], [0, -.13, -.3], d, { round: .025 }), ...[1, -1].map(s => tube([[s * .1, .13, -.14], [s * .11, .19, .0], [s * .115, .08, .14], [s * .125, -.1, .13], [s * .15, -.2, -.05]], [.035], d))] },
+  scarf: { on: 'chest', colors: ['#e8505b'], make: c => [ring(.25, .09, [0, .235, 0], c), box([.09, .24, .04], [.07, .1, .135], c, { round: .018, turn: [-6, 0, 8] })] },
+  bow: { on: 'chest', colors: ['#e8505b'], make: c => [...[1, -1].map(s => ball([.13, .09, .05], [s * .065, .18, .125], c, { turn: [0, 0, s * 15] })), ball([.05, .05, .06], [0, .18, .135], c)] },
+  cape: { on: 'chest', colors: ['#d8453f'], make: c => [lathe([[.29, -.62], [.3, -.6], [.2, .0], [.1, .22]], [0, 0, -.07], c, { flatten: .62 })] },
+};
