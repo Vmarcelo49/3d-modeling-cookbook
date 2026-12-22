@@ -6,14 +6,16 @@ decision-map guide, half copy-paste kit: focused guides for humans and their par
 anime characters, animals, vehicles, weapons, modular buildings, water/wind/grass/rain and auras,
 plus working builders that turn a short description file into a finished `.glb`.
 
-![Beach scene with two characters](previews/beach-print.png)
+![Effects grid: water styles, weather, swamps, lava, auras](previews/efeitos.png)
 
 ## What the builders make
 
 Creatures, vehicles, weapons and modular buildings come out of the same kits: change the data
-file, change the look.
+file, change the look. A whole scene with posed characters is one command away.
 
 ![Catalog: quadrupeds and flying creatures, vehicles and weapons, modular buildings](previews/temas-novos.png)
+
+![Beach scene with two characters](previews/beach-print.png)
 
 ## What is in the box
 
@@ -62,12 +64,10 @@ poor results.
 
 ## Effects, weather and auras
 
-Water, wind, grass, rain and status auras are shaders and particles, not meshes: the same kit
-covers calm anime seas, realistic water, mirror lakes, storms, rain with puddles, swamps, lava
-crust and auras that climb a body from the feet. They live in code (`starters/effects/fx.js`),
-so they travel with the game, not the `.glb`.
-
-![Effects grid: water styles, weather, swamps, lava, auras](previews/efeitos.png)
+The grid at the top of this page is the same kit in action: calm anime seas, realistic water,
+mirror lakes, storms, rain with puddles, swamps, lava crust and auras that climb a body from the
+feet. They are shaders and particles, not meshes, so they live in code
+(`starters/effects/fx.js`) and travel with the game, not the `.glb`.
 
 ## Scale
 
@@ -86,7 +86,3 @@ together in the engine; the same kit rebuilds a whole world in chibi scale when 
 ![Anime cast](previews/anime-dupla.png) ![Chibi cast](previews/elenco-chibi.png)
 
 Made by agents from this kit: ![agent-made renders](previews/feitos-por-agentes.png)
-
----
-
-Authored with Opus 5.6.
