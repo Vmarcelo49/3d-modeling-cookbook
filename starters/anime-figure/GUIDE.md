@@ -125,7 +125,7 @@ All need `color`, none is required. Lengths `hem`, `top`, `y`, `to` are heights 
 | `tails` | `list: [[angle, half width, top, length, spread]]`, angle 0 front, 3.14 back |
 | `belt` / `strap` | belt: `y` (4.42), `width`, `tilt`, `buckle`, `pouch: [[angle, size]]`, `over` (.05; .1 above skirt or apron). strap: across the chest |
 | `gloves` | `side` (both, L, R), `size` (.012; .045 heavy work glove; above .02 neighboring fingers join, fine for a mitten or fist, not for `peace`), `cuff` (0; .06), `from` (1.72; 1.3 long), `fingers: false`, `edge` |
-| `boots` | leave the garment out for **bare feet**. `top` (1.7; .8 ankle), `heel` (.1; .05 flat), `loose` (.03; .07 sturdy), `straps: [heights]`, `cap` toe color, `sole`, `edge` |
+| `boots` | leave the garment out for **bare feet**. `top` (1.7; .8 ankle), `heel` (.1; .05 flat), `loose` (.03; .07 sturdy), `straps: [heights]` with `strapColor`, `cap` toe color, `sole`, `edge` |
 | `scarf` | wrapped around the neck with a hanging end: `length` (1), `side` (1 left, -1 right, 0 two ends down the back), `ends: 2`, `edge`, `over` (.03; .1 above a jacket or collar) |
 | `bow`, `pauldron` | bow: ribbon on the chest, `y`, `length`, `gem`. pauldron: left shoulder |
 

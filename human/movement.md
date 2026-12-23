@@ -12,7 +12,7 @@ so a short heavy ogre and a tall thin thief do not walk alike, and standing feet
 | `move\|hurt` | no | starts with the blow |
 | `move\|death` | no | falls on the back; the last moment is the resting pose |
 
-Animals have their own: `../starters/creature/GUIDE.md`, Movements.
+Animals have their own (idle, walk, run, flight; no attack, hurt or death yet): `../starters/creature/GUIDE.md`, Movements.
 Without legs (`legs: false`) there are only idle, attack and hurt, and the limbs have `limbs|sway`.
 
 Hair, skirts and capes of the anime builder swing along in every clip (`swing`, `../starters/anime-figure/GUIDE.md`).

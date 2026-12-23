@@ -41,6 +41,7 @@ module.exports = { stage: 'beach', look: 'anime',          // sky, water, clouds
 ```
 - **Pose:** write `poses` in the character file (`../anime-figure/GUIDE.md`), build it, name it in `clip`. `pose: "bone:x,y,z;..."` is only for models without clips. Feet are put on the ground by themselves; give `y` for a jump.
 - **Touching:** the build prints where the wrists are (`hands teo.glb: wrist L [.89, 1.63, 0]`). Put the board, table or partner there, or move the wrist with a point in `poses`.
+- **Clips repeat** on the page, also an attack or a fall: the page shows a moment, it is no game. In `shots` the second counts from the start of the clip: `move|attack` with its `hit` at .34 s gives the blow at `[['hero', .34]]`. `--picture shot.png` saves the first shot alone in 1600 x 900.
 - **Composition:** the first picture (`eye`) looks at [0, 1.5, 0] from the front. Lead people at x -.7 to .7, tall things beside and behind them, small ones in front; nothing in front of a face. Own camera: `views: { hero: [x, y, z, look-at x, y, z, lens angle] }, shots: [['hero', 3], ...]`.
 - **Props:** `palm umbrella surfboard sailboat`, background `clouds island gulls`. Colors in the order of `--help`. `lie: true` tilts a flat thing with the ground. They are worked examples, not a catalog: build anything else for your scene with the machine builder and add it as `model`.
 - Start: `--copy beach-day my-scene.js`, then put the people first in `actors`.
