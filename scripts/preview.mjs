@@ -9,6 +9,7 @@
  *   without any @pose view, --pose applies to all of them. Example: --views front,q,side,back,front@head,q@pose
  * side@ a bone of the right half (.R) looks from the right, so the body does not hide it.
  * A tag with "|" is an animation clip of the file, shown at its end: front@hand.R@hand.R|fist, q@hand.R|point. With ~ and a part of its length, any moment: side@move|walk~.25. --clip "hand.R|fist" shows it in every view without a tag.
+ *   + adds clips, * sets the strength of a face: q@head@move|walk~.3+face|happy*.5. "face|" also takes any shape key of the file: front@head@face|blinkLeft
  * The view "scale" shows the front next to a gray person (--person 1.65, height in meters) and a door frame of fitting size.
  * --with b.glb,c.glb puts more models beside the first one, all in true size: use it to compare characters, vehicles and buildings.
  * --focus frames a cube of that size around a point (same units as the file) for close-ups.
@@ -61,7 +62,8 @@ try{const others=Promise.all(more.map(m=>new Promise((ok,no)=>new THREE.GLTFLoad
  // states: every pose starts from the untouched file, so clips and walking pose can stand side by side in one picture
  g.scene.traverse(o=>{if(o.isBone){o.userData.q0=o.quaternion.clone();o.userData.p0=o.position.clone()}if(o.isSkinnedMesh)o.userData.g0=o.geometry});
  const reset=()=>g.scene.traverse(o=>{if(o.isBone){o.quaternion.copy(o.userData.q0);o.position.copy(o.userData.p0)}if(o.isSkinnedMesh)o.geometry=o.userData.g0});
- const setClip=tag=>{const [n,at]=tag.split('~'),a=(g.animations||[]).find(a=>a.name===n);if(!a){die('no clip named '+n+'. Clips: '+((g.animations||[]).map(a=>a.name).join(', ')||'none'));return}for(const t of a.tracks){const [b,k]=t.name.split('.');if(k!=='quaternion'&&k!=='position')continue;const v=at==null?Array.from(t.values.slice(-t.getValueSize())):t.createInterpolant().evaluate(a.duration*at);g.scene.traverse(o=>{if(o.isBone&&o.name===b)o[k].fromArray(v)})}bend()};
+ const setClip=tags=>{const face={};for(const tag of tags.split('+'))oneClip(tag,face);g.scene.traverse(o=>{const w=face[o.name],M=o.isSkinnedMesh&&o.geometry.morphAttributes.position;if(!w||!M)return;const p=o.userData.g0.attributes.position.clone(),e=o.geometry.clone();for(let i=0;i<p.count;i++){let x=p.getX(i),y=p.getY(i),z=p.getZ(i);M.forEach((m,k)=>{if(w[k]){x+=m.getX(i)*w[k];y+=m.getY(i)*w[k];z+=m.getZ(i)*w[k]}});p.setXYZ(i,x,y,z)}e.setAttribute('position',p);e.morphAttributes={};o.geometry=e});bend()};
+ const oneClip=(tag,face)=>{const [name,much=1]=tag.split('*'),[n,at]=name.split('~'),a=(g.animations||[]).find(a=>a.name===n);if(!a||(at==null&&n.startsWith('face|'))){let key=0;if(n.startsWith('face|'))g.scene.traverse(o=>{const k=(o.morphTargetDictionary||{})[n.slice(5)];if(k!=null){key=1;const w=face[o.name]||(face[o.name]=[]);w[k]=(w[k]||0)+ +much}});if(key||a)return;die('no clip named '+n+'. Clips: '+((g.animations||[]).map(a=>a.name).join(', ')||'none'));return}for(const t of a.tracks){const [b,k]=t.name.split('.');if(k!=='quaternion'&&k!=='position'&&k!=='morphTargetInfluences')continue;const v=at==null?Array.from(t.values.slice(-t.getValueSize())):Array.from(t.createInterpolant().evaluate(a.duration*at));if(k==='morphTargetInfluences'){const w=face[b]||(face[b]=[]);v.forEach((q,i)=>w[i]=(w[i]||0)+q*much);continue}g.scene.traverse(o=>{if(o.isBone&&o.name===b)o[k].fromArray(v)})}};
  const bend=()=>{g.scene.updateMatrixWorld(true);
  g.scene.traverse(o=>{if(!o.isSkinnedMesh)return;o.skeleton.update();const p=o.geometry.attributes.position,t=new THREE.Vector3(),w=[];
   const n=o.geometry.attributes.normal,J=o.geometry.attributes.skinIndex,W=o.geometry.attributes.skinWeight,nn=[],m=new THREE.Matrix4(),d=new THREE.Vector3(),s=new THREE.Vector3(); // keep hand-edited normals: rotate them with the bones
@@ -74,10 +76,10 @@ try{const others=Promise.all(more.map(m=>new Promise((ok,no)=>new THREE.GLTFLoad
  if(pose&&!split)setPose(pose);if(clip)setClip(clip);g.scene.updateMatrixWorld(true);
  const box=new THREE.Box3().setFromObject(g.scene),c=box.getCenter(new THREE.Vector3()),z=box.getSize(new THREE.Vector3());let size=Math.max(z.x,z.y,z.z)*1.08;
  if(focus){c.set(focus[0],focus[1],focus[2]);size=focus[3]}
- let own=false;g.scene.traverse(o=>{if(/outline/i.test(o.name))own=true}); // the file brings its own contour
+ let own=false;g.scene.traverse(o=>{if(o.isMesh&&/outline/i.test(o.name+o.material.name))own=true}); // the file brings its own contour
  const fill=scene=>g.scene.traverse(o=>{if(!o.isMesh)return;const m=o.material,glow=!!m.emissive&&m.emissive.r+m.emissive.g+m.emissive.b>.05,flat=m.isMeshBasicMaterial||glow,vc=!!o.geometry.attributes.color;
   const w=new THREE.Mesh(o.geometry);w.matrixAutoUpdate=false;w.matrix.copy(o.isSkinnedMesh?(o.userData.off||new THREE.Matrix4()):o.matrixWorld);
-  if(/outline/i.test(o.name)&&style!=='toon'&&style!=='color')return;
+  if(/outline/i.test(o.name+o.material.name)&&style!=='toon'&&style!=='color')return;
   if(flat&&(style==='toon'||style==='color')){const c=m.color.clone();w.material=new THREE.ShaderMaterial({vertexColors:vc,side:m.side,uniforms:{base:{value:c}},vertexShader:vert,fragmentShader:'uniform vec3 base;varying vec3 vC;void main(){gl_FragColor=vec4(pow(vC*base,vec3(1./2.2)),1.);}'})}
   else if(style==='toon'){w.material=toon(m.color,vc,m.side,m.metalness);if(!own){const k=new THREE.Mesh(o.geometry,ink(size*.0022));k.matrixAutoUpdate=false;k.matrix.copy(w.matrix);scene.add(k)}}
   else if(style==='silhouette')w.material=new THREE.MeshBasicMaterial({color:0x1a2030,side:THREE.DoubleSide});

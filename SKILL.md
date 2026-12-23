@@ -53,6 +53,7 @@ special items of the request. The builders are neutral parts lists, not fixed ch
 | **A scene with posed people**: beach, meadow, yard | `starters/effects/build.mjs`, begin with `--copy beach-day my.js`; people are actors with `clip` | `starters/effects/GUIDE.md`, "People and things in a scene" |
 | **Hand poses and hand animation** | `hands: { R: 'fist' }`; every rigged person carries 16 poses per hand as clips | `human/hands.md` section 7 |
 | **Walk, run, jump, attack, hurt, death** | in every rigged person as clips; `moves: { weight, posture ... }` makes them fit the person | `human/movement.md` |
+| **Blinking, talking, happy, angry, sad, surprised** | in every anime person as shape keys and clips (`face\|happy`) | `starters/anime-figure/GUIDE.md`, Moving face |
 | **Animal walks, gallops, flies** | in every animal of the builder as clips; `moves: { weight, head, run: { gait } }` | `starters/creature/GUIDE.md`, Movements |
 | Single part or object: hair, cloth, strap, eye, limb | functions in `starters/cookbook.mjs` (each one runs) | the matching guide in section 3 |
 
@@ -147,7 +148,7 @@ node scripts/preview.mjs model.glb sheet.png --style clay --views front,side,q@h
 ```
 An output ending in `.html` is a page the user can rotate. Styles: `clay` for form, `silhouette` for shape, `wire` for density, `toon`, `color`. `view@bone` zooms in on a bone, `--focus x,y,z,size` on a point in file units (meters)
 and `--pose "forearm.L:-90,0,0"` tests deformation. It reads any GLB, including Blender exports. Open the image, name what is
-wrong, fix the largest problem, render again. Always include profile, back and below: they hide the most mistakes. A view can show a clip: `front@hand.R@hand.R|fist`.
+wrong, fix the largest problem, render again. Always include profile, back and below: they hide the most mistakes. A view can show a clip: `front@hand.R@hand.R|fist`, `front@head@face|happy`.
 If nothing can be rendered, say the visuals were not checked and ask the user for a screenshot.
 
 ## 7. Finish
@@ -161,6 +162,7 @@ designs: a style reference is not a request to copy an existing character.
 - `scripts/fresh.mjs`: compares a data file with the examples, used by the builders.
 - `starters/body.js`: the body for all persons, two bases and 18 sliders. `starters/hands.js`: hand shape, finger bones, poses, clips.
 - `starters/limbs.js`: tentacles, tails, animal legs as tubes with bones. `starters/poses.js`: arm poses as clips, by name or by the point the hand reaches. `starters/moves.js`: walk, run, attack ... for any person; `starters/gaits.js`: walk, gallop, flight for any animal.
+- `starters/anime-figure/expressions.js`: lids, mouth shapes and feelings of the anime face as shape keys.
 - `scripts/check.mjs`: finds loose pieces, missing skeleton, empty meshes, wrong height; for persons also a trunk that stretches with the arm, hands without fingers, a face without profile, a missing neck; for movements loops that jump, feet that slide, bodies that sink. `scripts/review.mjs`: check plus one picture with all views, a walking pose and head close-ups.
 - `starters/effects/props.js`: worked examples of scene things (palm, umbrella, surfboard, sailboat) for the beach stage.
 - `starters/effects/fx.js`: water, sky, grass, wind, rain and auras for three.js, in one file to copy into a game.

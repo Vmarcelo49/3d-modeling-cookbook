@@ -35,7 +35,7 @@ Positions `at: [x, z]` are meters; +z points toward the camera. `turn` is in deg
 module.exports = { stage: 'beach', look: 'anime',          // sky, water, clouds, island and gulls are set already; props: false removes the background
   actors: [
     { model: 'mara.glb', clip: 'hello', at: [-.6, 0], turn: 5 },                       // clip: a pose from `poses` of the character file
-    { model: 'teo.glb', clip: ['pose|shaka', 'hand.L|open'], at: [.5, -.1] },           // several: a later one wins; 'limbs|sway' keeps moving
+    { model: 'teo.glb', clip: ['pose|shaka', 'hand.L|open'], at: [.5, -.1] },           // several: a later one wins; 'limbs|sway' keeps moving; 'face|happy', 'face|blink' move the face
     { prop: 'surfboard', at: [1.2, -.2] }, { prop: 'palm', at: [-3.2, -.9], scale: .7 }, { prop: 'umbrella', at: [2.9, -1.9], colors: ['#3a6ea5', '#ffffff'] },
   ] };
 ```

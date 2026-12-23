@@ -77,7 +77,13 @@ Hair casts a **drawn shadow** on the forehead: the bang shapes shifted down by a
 ## 5. Topology and expressions
 - Loops around eyes and mouth, along the cheek line and jaw; dense at lids and mouth, sparse on skull and forehead.
 - Vertices where the shadow border shall run: shadows can only be shaped where vertices exist.
-- Expressions: blend shapes for brow, upper and lower lid, mouth. Closed eye: the upper lash slides down to the lower lid as an arc. Minimum set: blink, smile, angry, sad, surprised, mouth a-i-u-e-o.
+- Expressions: shape keys for brow, upper and lower lid, mouth. Minimum set: blink, happy, angry, sad, surprised, five mouth shapes. The anime builder makes them (`../starters/anime-figure/GUIDE.md`, Moving face; code in `expressions.js`). How they work, for your own faces:
+  - **Lid:** a strip of skin folded away at the edge of the opening. The key pulls it over the eye, in front of every eye layer; the lash moves with its edge. Do not shrink the eye: the skin around it would have to stretch.
+  - **Blink and laugh differ:** a blink ends low, bent down like a bowl; laughing eyes end in the middle, bent up like an arch.
+  - **Mouth:** dark inside, tongue, teeth and two lines lie on one line while it is shut. Every shape has the same points in the same order, so any two can be mixed.
+  - **Points keep to the surface:** after moving a point sideways, set its depth again from the face. Otherwise brows and lips sink in or float at the side view.
+  - **Brows carry the feeling:** inner end down = angry, inner end up = sad, both up = surprised. The chin drops a little with an open mouth.
+  - **Direction:** move iris, pupil and highlights together over the white.
 - Stylized faces break at some angles in any case. Small corrective shapes or bones per view are normal practice.
 
 ## 6. Failures

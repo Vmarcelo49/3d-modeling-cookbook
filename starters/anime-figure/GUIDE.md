@@ -81,6 +81,21 @@ Arms `L`, `R`: `forward up side staff hip chest raise down`, a point `[x, y, z]`
 Stand, walk, run, jump, attack, hurt, death are in the file as clips (`move|walk` ...), made for this body. Decide how this person moves:
 `moves: { weight: 1.3, posture: -.5, walk: { arms: .6 } }`: `weight` (heavy, light), `posture` (-1 bent, 1 proud), `speed`, `stride`, `width`, `arms`, `sway`, `bounce`; 1 = normal. Examples and use in the game: `../../human/movement.md`.
 
+## Moving face
+Every person has shape keys on the mesh `face`, each from 0 to 1, with the names of the VRM standard:
+| Group | Keys |
+|---|---|
+| eyes | `blink` `blinkLeft` `blinkRight` |
+| feelings | `happy` `angry` `sad` `relaxed` `surprised` |
+| speech | `aa` `ih` `ou` `ee` `oh` |
+| direction of the eyes | `lookUp` `lookDown` `lookLeft` `lookRight` |
+
+- Clips for use without code: `face|blink` and `face|talk` (loops), `face|happy` ... (stills). They only touch the face, so they run together with any movement.
+- Half strength is a mild feeling (`happy` .4 is a smile with open eyes). One feeling at a time; speech and direction add to it.
+- `happy` closes the eyes and `relaxed` half closes them: stop blinking while they are above .3, or the lids go too far.
+- Look at them: `node <skill>/scripts/preview.mjs hero.glb x.png --style toon --views "front@head@face|happy,q@head@face|angry*.5,side@head@move|walk~.3+face|aa"`. `*` sets the strength, `+` adds clips or keys.
+- **A new expression** is one entry in `FEEL` of `expressions.js`: lids (`up`, `low`), `brow: [inner, outer]`, `mouth` (a shape from `MOUTH`), `jaw`. Start from the nearest one and look at it from front, three-quarter and side.
+
 ## Heights and positions (in head heights)
 Crown 7, head center 6.5, chin 6, neck 5.9, shoulder 5.6, chest 5.1, waist 4.5, hips 3.9, crotch 3.5, knee 2, ankle .4. Along the arm: 0 shoulder, 1 elbow, 2 wrist. The character's left is +x, front is +z.
 
@@ -174,4 +189,5 @@ Extra hair locks: `locks: [{ p: [[x, y, z], ...], w: .1 }]` in head space (cente
 | Object floats or sits wrong | look closer: `node <skill>/scripts/preview.mjs hero.glb x.png --style toon --views q@hand.R@pose,front@head,side@head` and change `at` by the visible distance (a head is 1) |
 | Too many triangles | the budget counts the model without contour (40-70k). `--quality .8` lowers hair, face and limbs a little; long hair (20k) and suckers cost the most. `--line 0` drops the contour mesh if the engine draws its own |
 | "body stretches when ... moves" (own meshes from `extra`) | give the bone as fourth argument of `put`, or keep arm bones away from trunk and hips |
-| Needs moving face, hair physics or clean loops | not included: say so, see `../../core/game-ready.md` |
+| Eyes sink below the cheek or lids overlap | two keys close the eyes at once: see Moving face |
+| Needs hair physics or clean loops | not included: say so, see `../../core/game-ready.md` |

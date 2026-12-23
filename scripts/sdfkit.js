@@ -320,7 +320,7 @@
     const F = m.shell || m.idx, side = (a, i) => { const q = [0, 1, 2].map(k => a.slice(3 * F[i + k], 3 * F[i + k] + 3)); return cross(vsub(q[1], q[0]), vsub(q[2], q[0])); };
     for (let i = 0; i < F.length; i += 3) if ((on[F[i]] || on[F[i + 1]] || on[F[i + 2]]) && dot(side(m.pos, i), side(pos, i)) > 0) idx.push(F[i], F[i + 2], F[i + 1]); // width 0: no line there. Slivers that turn over when pushed would show as dark specks
     for (let i = 0; i < m.pos.length; i += 3) col.push(...(typeof color === 'function' ? color(m.col ? m.col.slice(i, i + 3) : [1, 1, 1]) : color));
-    return { pos, nor: m.nor.slice(), col, idx };
+    return { pos, nor: m.nor.slice(), col, idx, ...(m.morph && { morph: m.morph }) };
   }
 
   function vertexNormals(pos, idx) {
@@ -342,6 +342,8 @@
       if (m.col) for (const v of m.col) o.col.push(v); else for (let i = 0; i < m.pos.length; i++) o.col.push(1);
       for (const i of m.idx) o.idx.push(i + b);
     }
+    const keys = [...new Set(list.flatMap(m => Object.keys(m.morph || {})))]; // shape keys: { name: moves of all points }
+    if (keys.length) o.morph = Object.fromEntries(keys.map(k => { const d = new Float32Array(o.pos.length); let at = 0; for (const m of list) { if (m.morph && m.morph[k]) d.set(m.morph[k], at); at += m.pos.length; } return [k, d]; }));
     return o;
   }
   function mirrorX(m) {
@@ -350,7 +352,7 @@
     return { pos: f(m.pos), nor: f(m.nor), col: m.col && m.col.slice(), idx };
   }
   // p -> p*s + t (uniform scale, so normals are unchanged)
-  const place = (m, s, t) => ({ ...m, pos: m.pos.map((v, i) => v * s + t[i % 3]) });
+  const place = (m, s, t) => ({ ...m, pos: m.pos.map((v, i) => v * s + t[i % 3]), ...(m.morph && { morph: Object.fromEntries(Object.entries(m.morph).map(([k, d]) => [k, d.map(v => v * s)])) }) });
 
   function stats(m) {
     const e = new Map(), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9]; let vol = 0;
@@ -457,6 +459,8 @@
   /* toGLB([{name, mesh, material:{color,roughness,metallic,doubleSided,unlit}, skin:{joints,weights}}], {bones, scale, clips}) -> Uint8Array
    * Vertex colors are taken as sRGB 0..1 and stored linear, as glTF requires. scale converts your units to meters.
    * clips: [{name, tracks: [{bone, times: [seconds], values: [x, y, z, w, ...]}]}] bone turns, relative to the parent. All bones rest unturned.
+   * Shape keys: mesh.morph = { name: Float32Array of moves, x y z per point }. Parts with the same `one: 'face'` become one mesh with several materials, so an engine sets a key once.
+   * A clip may drive them: morphs: { times, values: { name: [0..1 per time] } }.
    * A track with path: 'move' holds [x, y, z, ...] instead: how far the bone is moved from its rest place, in your units. clip.extras is stored with the clip. */
   function toGLB(parts, { bones, scale = 1, clips = [] } = {}) {
     const views = [], acc = [], chunks = []; let size = 0;
@@ -480,8 +484,9 @@
       const ibm = new Float32Array(bones.flatMap(b => [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, ...b.head.map(v => -v * scale), 1]));
       g.skins = [{ joints: bones.map((_, i) => at + i), inverseBindMatrices: put(ibm, 'MAT4', 5126) }];
     }
+    const shared = {}, keysOf = one => [...new Set(parts.filter(p => p.one === one).flatMap(p => Object.keys(p.mesh.morph || {})))], live = [];
     const groups = {}; // parts with `group` and `pivot` hang on a named node there, so an engine can turn or move them (wheels, turrets, triggers)
-    for (const { name: label, mesh: m, material: q = {}, skin, group, pivot = [0, 0, 0] } of parts) {
+    for (const { name: label, mesh: m, material: q = {}, skin, group, one, pivot = [0, 0, 0] } of parts) {
       // engines look bones up by name, so a mesh must never share a bone's name
       const name = bones && bones.some(b => b.name === label) ? label + '-mesh' : label;
       const pos = new Float32Array(m.pos.map((v, i) => (group ? v - pivot[i % 3] : v) * scale)), s = stats({ pos: Array.from(pos), idx: [] });
@@ -490,14 +495,19 @@
       if (bones && skin) { at.JOINTS_0 = put(new Uint16Array(skin.joints), 'VEC4', 5123, 34962); at.WEIGHTS_0 = put(new Float32Array(skin.weights), 'VEC4', 5126, 34962); }
       g.materials.push({ name, doubleSided: !!q.doubleSided, pbrMetallicRoughness: { baseColorFactor: [...(q.color || [1, 1, 1]).map(lin), 1], roughnessFactor: q.roughness ?? .8, metallicFactor: q.metallic ?? 0 }, ...(q.unlit && { extensions: { KHR_materials_unlit: {} } }), ...(q.emissive && { emissiveFactor: [0, 1, 2].map(k => m.col ? m.col.reduce((t, v, i) => i % 3 === k ? t + lin(v) : t, 0) / (m.col.length / 3) : 1), extensions: { KHR_materials_emissive_strength: { emissiveStrength: q.emissive * 2 } } }) });
       for (const [on, n] of [[q.unlit, 'KHR_materials_unlit'], [q.emissive, 'KHR_materials_emissive_strength']]) if (on && !(g.extensionsUsed ||= []).includes(n)) g.extensionsUsed.push(n);
-      g.meshes.push({ name, primitives: [{ attributes: at, indices: put(new Uint32Array(m.idx), 'SCALAR', 5125, 34963), material: g.materials.length - 1 }] });
+      const keys = one ? keysOf(one) : Object.keys(m.morph || {}), prim = { attributes: at, indices: put(new Uint32Array(m.idx), 'SCALAR', 5125, 34963), material: g.materials.length - 1 };
+      if (keys.length) prim.targets = keys.map(k => { const d = m.morph && m.morph[k]; const on = [], a = [], q = [[0, 0, 0], [0, 0, 0]]; for (let i = 0; i < pos.length; i += 3) if (d && (d[i] || d[i + 1] || d[i + 2])) { on.push(i / 3); for (let c = 0; c < 3; c++) { const v = Math.fround(d[i + c] * scale); a.push(v); q[0][c] = min(q[0][c], v); q[1][c] = max(q[1][c], v); } } if (!on.length) { on.push(0); a.push(0, 0, 0); } // only the points that move are stored (sparse accessor)
+        const raw = (arr, comp) => { put(arr, 'SCALAR', comp); acc.pop(); return views.length - 1; }; acc.push({ componentType: 5126, count: pos.length / 3, type: 'VEC3', min: q[0], max: q[1], sparse: { count: on.length, indices: { bufferView: raw(new Uint32Array(on), 5125), componentType: 5125 }, values: { bufferView: raw(new Float32Array(a), 5126) } } }); return { POSITION: acc.length - 1 }; });
+      if (one && shared[one] != null) { g.meshes[shared[one]].primitives.push(prim); continue; } if (one) shared[one] = g.meshes.length;
+      if (keys.length) live.push([g.nodes.length, keys]);
+      g.meshes.push({ name, primitives: [prim], ...(keys.length && { weights: keys.map(() => 0), extras: { targetNames: keys } }) });
       if (group && groups[group] == null) { groups[group] = g.nodes.length; g.scenes[0].nodes.push(g.nodes.length); g.nodes.push({ name: group, translation: pivot.map(v => v * scale), children: [] }); }
       (group ? g.nodes[groups[group]].children : g.scenes[0].nodes).push(g.nodes.length);
       g.nodes.push({ name, mesh: g.meshes.length - 1, ...(bones && skin && { skin: 0 }) });
     }
     if (bones && clips.length) { // equal time lists and equal values are stored once: pose libraries repeat a lot
       const seen = new Map(), once = (a, type) => { const k = type + a.map(v => v.toFixed(5)).join(); if (!seen.has(k)) seen.set(k, put(new Float32Array(a), type, 5126, 0, type === 'SCALAR' ? { min: [min(...a)], max: [max(...a)] } : {})); return seen.get(k); };
-      g.animations = clips.map(c => { const an = { name: c.name, samplers: [], channels: [], ...(c.extras && { extras: { ...c.extras, ...Object.fromEntries(['speed', 'soft'].filter(k => c.extras[k]).map(k => [k, +(c.extras[k] * scale).toFixed(3)])) } }) }; for (const t of c.tracks) { const node = bones.findIndex(b => b.name === t.bone); if (node < 0) throw new Error('clip ' + c.name + ': unknown bone ' + t.bone); an.channels.push({ sampler: an.samplers.length, target: { node, path: t.path === 'move' ? 'translation' : 'rotation' } }); an.samplers.push({ input: once(t.times, 'SCALAR'), output: t.path === 'move' ? once(t.values.map((v, i) => g.nodes[node].translation[i % 3] + v * scale), 'VEC3') : once(t.values, 'VEC4'), interpolation: 'LINEAR' }); } return an; });
+      g.animations = clips.map(c => { const an = { name: c.name, samplers: [], channels: [], ...(c.extras && { extras: { ...c.extras, ...Object.fromEntries(['speed', 'soft'].filter(k => c.extras[k]).map(k => [k, +(c.extras[k] * scale).toFixed(3)])) } }) }; for (const t of c.tracks) { const node = bones.findIndex(b => b.name === t.bone); if (node < 0) throw new Error('clip ' + c.name + ': unknown bone ' + t.bone); an.channels.push({ sampler: an.samplers.length, target: { node, path: t.path === 'move' ? 'translation' : 'rotation' } }); an.samplers.push({ input: once(t.times, 'SCALAR'), output: t.path === 'move' ? once(t.values.map((v, i) => g.nodes[node].translation[i % 3] + v * scale), 'VEC3') : once(t.values, 'VEC4'), interpolation: 'LINEAR' }); } if (c.morphs) for (const [node, keys] of live) { an.channels.push({ sampler: an.samplers.length, target: { node, path: 'weights' } }); an.samplers.push({ input: once(c.morphs.times, 'SCALAR'), output: once(c.morphs.times.flatMap((_, i) => keys.map(k => c.morphs.values[k] ? c.morphs.values[k][i] : 0)), 'SCALAR'), interpolation: 'LINEAR' }); } return an; });
     }
     g.accessors = acc; g.bufferViews = views; g.buffers = [{ byteLength: size }];
     let j = new TextEncoder().encode(JSON.stringify(g)); const jp = (4 - j.length % 4) % 4;

@@ -20,7 +20,7 @@ const local = n => { if (n.matrix) return n.matrix; const [x, y, z, w] = n.rotat
 const tris = [], names = [], drawnOn = new Set(); /* unlit meshes: drawings laid just above a surface */ let drawn = 0, contour = 0, skinned = 0, meshes = 0, moving = 0;
 const live = []; // skinned surfaces for the tests of persons below
 const visit = (i, M, sub) => { const n = g.nodes[i], W = n.skin != null ? I : mul(M, local(n)); if (n.mesh != null) for (const p of g.meshes[n.mesh].primitives) {
-  meshes++; if (sub) moving++; if (n.skin != null) skinned++; const name = n.name || g.meshes[n.mesh].name || 'mesh ' + n.mesh, P = read(p.attributes.POSITION), X = p.indices != null ? read(p.indices) : Float64Array.from({ length: P.length / 3 }, (_, k) => k);
+  meshes++; if (sub) moving++; if (n.skin != null) skinned++; const name = (g.meshes[n.mesh].primitives.length > 1 && g.materials?.[p.material]?.name) || n.name || g.meshes[n.mesh].name || 'mesh ' + n.mesh, P = read(p.attributes.POSITION), X = p.indices != null ? read(p.indices) : Float64Array.from({ length: P.length / 3 }, (_, k) => k);
   if (!X.length) { bad.push(`"${name}" has no triangles. Its field and its bounds do not overlap, or a cut removed everything.`); continue; }
   if (!p.attributes.NORMAL) bad.push(`"${name}" has no normals: it will look faceted or black.`);
   if (P.some(v => !isFinite(v))) { bad.push(`"${name}" contains invalid numbers (NaN).`); continue; }
