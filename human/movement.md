@@ -15,6 +15,8 @@ so a short heavy ogre and a tall thin thief do not walk alike, and standing feet
 Animals have their own: `../starters/creature/GUIDE.md`, Movements.
 Without legs (`legs: false`) there are only idle, attack and hurt, and the limbs have `limbs|sway`.
 
+Hair, skirts and capes of the anime builder swing along in every clip (`swing`, `../starters/anime-figure/GUIDE.md`).
+
 ## 1. Settings
 In the character file. A setting holds for all movements, or for one of them:
 ```

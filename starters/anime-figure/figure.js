@@ -5,7 +5,7 @@ const { makeHead, headMeshes, faceLine } = require('./head.js');
 const { makeHair, makeBeard, drape } = require('./hair.js');
 const BODY = require('../body.js'), HANDS = require('../hands.js');
 const { makeFoot } = require('../human-figure/human.js');
-const ITEMS = require('./items.js'), MOVES = require('../moves.js'), FACES = require('./expressions.js');
+const ITEMS = require('./items.js'), MOVES = require('../moves.js'), FACES = require('./expressions.js'), SWING = require('../swing.js');
 const LIMBS = require('../limbs.js'), POSES = require('../poses.js');
 const { lathe, solid, moved } = require('../parts.js');
 const { clamp, mix, smooth, add, vsub, dot, cross, norm, ell, cap, uni, sub, int, loft, rgb, lerp3, S2, sheet, thicken } = K;
@@ -276,7 +276,7 @@ function figure(spec, { quality = 1, line = .0075, rig = true } = {}) {
   // head and hair, built in head space and lifted
   const H = makeHead(P), dress = (x, y, z) => y > -.35 ? 9 : min(B.torso(x * hs, y * hs + up[1], z * hs) - (P.hairClear ?? .1), y < -1.9 ? B.core(abs(x), y * hs + up[1], z * hs) - .3 : 9), hr = P.hair && P.hair !== 'none' ? makeHair(P, H, dress, q) : null, hd = headMeshes(P, q, hr && hr.shadow);
   put('face', K.place(hd.face, hs, up), 'face'); put('rim', K.place(hd.rim, hs, up), 'face-rim'); put('eyes', K.place(hd.flat, hs, up), 'face-drawn');
-  if (hr) { put('hair', K.place(hr.mesh, hs, up), 'hair'); if (hr.shine) put('shine', K.place(hr.shine, hs, up), 'hair2'); if (hr.ties) put('tie', K.place(hr.ties, hs, up), 'cloth', 'head'); }
+  if (hr) { put('hair', K.place(hr.mesh, hs, up), 'hair'); parts[parts.length - 1].tails = hr.tails.map(l => ({ ...l, root: add(up, l.root, hs) })); if (hr.shine) put('shine', K.place(hr.shine, hs, up), 'hair2'); if (hr.ties) put('tie', K.place(hr.ties, hs, up), 'cloth', 'head'); }
   for (const a of [].concat(P.add || [])) { const [l, bone] = prop(a, B, hs, up); for (const [m, kind] of l) put('prop', m, kind, bone); }
   if (P.beard) put('beard', K.place(makeBeard(P, H, dress), hs, up), 'hair', 'head');
   // dress: a piece grown from the bare body. keep(x, y, z, arm) >= 0 says where it is; arm: 0 on trunk and legs, 1 elbow, 2 wrist. over: distance from the skin
@@ -289,6 +289,7 @@ function figure(spec, { quality = 1, line = .0075, rig = true } = {}) {
   const pose = HANDS.readHands(P.hands, P.hold), rest = skeleton(B).filter(b => !bare || !/^(thigh|shin|foot)/.test(b.name)), grown = parts.filter(p => p.name === 'limb').map(p => p.limb.g); let bones = [...rest, ...B.rigs.flatMap(g => g.bones('relaxed')), ...grown.flatMap(g => g.bones)];
   { const names = bones.map(b => b.name), twice = names.find((n, i) => names.indexOf(n) !== i); if (twice) throw new Error(`limbs: two bones are called "${twice}". Give every entry its own name`); for (const g of grown) if (!names.includes(g.on)) throw new Error(`limbs: "on" of ${g.name} is "${g.on}", which is no bone. Bones: ${bones.filter(b => !b.finger).map(b => b.name).join(', ')}`); }
   for (const p of parts) { p.skin = weights(p, bones, rest, B); if (/hands|gloves/.test(p.name)) HANDS.addFingers(p.mesh, p.skin, bones, B.rigs); }
+  const chains = rig ? SWING.attach(parts, bones, P.swing, { head: up, size: hs }) : [];
   for (const g of B.rigs) { if (pose[g.side] === 'relaxed') continue; for (const p of parts) if (/hands|gloves/.test(p.name)) p.mesh = g.bake(p.mesh, p.skin, bones, pose[g.side]); const posed = g.bones(pose[g.side]); bones = bones.map(b => posed.find(k => k.name === b.name) || b); }
   const S = stretch(B); if (S) { const at = Object.fromEntries(bones.map(b => [b.name, b.head])); for (const p of parts) p.mesh = S.mesh(p.mesh, p.name === 'prop' && at[p.follow], /hands|gloves|jacket|sleeves|bare|suit/.test(p.name) || p.follow === 'body'); bones = bones.map(b => { const f = b.finger || /^hand\./.test(b.name); return { ...b, head: S.point(b.head, f), tail: S.point(b.tail, f) }; }); }
   const out = [], groups = { skin: ['skin'], face: ['face'], 'face-drawn': ['face-drawn'], 'face-rim': ['face-rim'], hair: ['hair', 'hair2'], cloth: ['cloth'], metal: ['metal'], drawn: ['flat'], rim: ['flat2'], glow: ['glow'] }, mat = { skin: { roughness: .8 }, face: { roughness: .8 }, 'face-drawn': { unlit: true }, 'face-rim': { unlit: true, doubleSided: true }, hair: { roughness: .6 }, cloth: { roughness: .85 }, metal: { metallic: 1, roughness: .35 }, drawn: { unlit: true }, glow: { emissive: 1 }, rim: { unlit: true, doubleSided: true } };
@@ -297,7 +298,8 @@ function figure(spec, { quality = 1, line = .0075, rig = true } = {}) {
   for (const [g, kinds] of Object.entries(groups)) { const l = parts.filter(p => kinds.includes(p.kind)); if (l.length) out.push({ name: g, mesh: K.merge(l.map(p => p.mesh)), material: mat[g], skin: rig && skinOf(l), ...(/^face/.test(g) && { one: 'face' }) }); }
   const lined = parts.filter(p => W[p.kind] && !p.plain && p.kind !== 'face'); if (line) { const l = parts.filter(p => p.kind === 'face'); out.push({ name: 'face-outline', mesh: K.merge(l.map(p => K.outline(p.mesh, W.face, ink))), material: { unlit: true }, skin: rig && skinOf(l) }); }
   if (line) out.push({ name: 'outline', mesh: K.merge(lined.map(p => K.outline(p.mesh, W[p.kind], ink))), material: { unlit: true }, skin: rig && skinOf(lined) });
-  out.height = 7 + dy; const held = s => P.hold === s || P.hold === 'both'; out.clips = rig ? [...FACES.clips(), ...HANDS.handClips(B.rigs, pose), ...POSES.poseClips(P.poses, bones, { rigs: B.rigs, built: pose, shafts: Object.fromEntries(['L', 'R'].filter(held).map(s => [s, B.grip(s).Y])) }), ...(grown.length ? [LIMBS.sway(grown)] : []), ...MOVES.moveClips(bones, P.moves, { weight: B.full.weight, sway: B.female ? 1.25 : .8, held: P.hold === 'both' ? 'LR' : P.hold || '' }, MOVES.shapeOf(bones, parts.filter(p => p.skin && !/outline/.test(p.name) && !/limb|suckers/.test(p.name) && !/hand|forearm/.test(p.name === 'prop' ? p.follow : '')).map(p => ({ mesh: p.mesh, skin: p.skin, hair: /hair/.test(p.name), soft: /skirt|tails|cape|apron|tie|beard|knot|scarf|sarong/.test(p.name) || (p.name === 'prop' && p.follow === 'head') }))))] : [];
+  const swing = rig && SWING.swinger(bones, chains, parts.filter(p => p.skin && (!p.follow || p.follow === 'body') && !/skirt|tails|cape|apron|scarf|hair|shine|limb|sarong/.test(p.name)), P.swing);
+  out.height = 7 + dy; const held = s => P.hold === s || P.hold === 'both'; out.clips = rig ? [...FACES.clips(), ...HANDS.handClips(B.rigs, pose), ...SWING.withPoses(swing, POSES.poseClips(P.poses, bones, { rigs: B.rigs, built: pose, shafts: Object.fromEntries(['L', 'R'].filter(held).map(s => [s, B.grip(s).Y])) })), ...(grown.length ? [LIMBS.sway(grown)] : []), ...SWING.breezeClip(swing, chains), ...MOVES.moveClips(bones, P.moves, { weight: B.full.weight, sway: B.female ? 1.25 : .8, held: P.hold === 'both' ? 'LR' : P.hold || '', swing }, MOVES.shapeOf(bones, parts.filter(p => p.skin && !/outline/.test(p.name) && !/limb|suckers/.test(p.name) && !/hand|forearm/.test(p.name === 'prop' ? p.follow : '')).map(p => ({ mesh: p.mesh, skin: p.skin, hair: /hair/.test(p.name), soft: /skirt|tails|cape|apron|tie|beard|knot|scarf|sarong/.test(p.name) || (p.name === 'prop' && p.follow === 'head') }))))] : [];
   out.bones = rig ? bones : null; out.count = parts.map(p => [p.name, K.stats(p.mesh).tris]); return out;
 }
 
@@ -314,7 +316,7 @@ function prop(a, B, hs, up) { // attach to a bone: returns [[mesh, kind], ...], 
 
 // ---------- readable errors: option names are taken from the code itself, so this list cannot go stale ----------
 const used = (f, v) => [...new Set([...String(f).matchAll(new RegExp('\\b' + v + '\\.(\\w+)', 'g'))].map(m => m[1]))].sort();
-const TOP = ['body', 'hands', 'meters', 'arm', 'head', 'hold', 'skin', 'hair', 'bangs', 'tie', 'tail', 'bun', 'tieColor', 'hairLength', 'hairColor', 'hairTip', 'hairClear', 'locks', 'tuck', 'beard', 'beardColor', 'age', 'shine', 'shineY', 'shineAmount', 'iris', 'eyes', 'mouth', 'lash', 'lashes', 'blush', 'ears', 'face', 'wear', 'legs', 'hipColor', 'limbs', 'poses', 'moves', 'bodyLines', 'show', 'accessories', 'add', 'extra', 'name'];
+const TOP = ['body', 'hands', 'meters', 'arm', 'head', 'hold', 'skin', 'hair', 'bangs', 'tie', 'tail', 'bun', 'tieColor', 'hairLength', 'hairColor', 'hairTip', 'hairClear', 'locks', 'tuck', 'beard', 'beardColor', 'age', 'shine', 'shineY', 'shineAmount', 'iris', 'eyes', 'mouth', 'lash', 'lashes', 'blush', 'ears', 'face', 'wear', 'legs', 'hipColor', 'limbs', 'poses', 'moves', 'swing', 'bodyLines', 'show', 'accessories', 'add', 'extra', 'name'];
 const FACE = ['cheek', 'nose', 'eyeX', 'eyeY', 'eyeW', 'eyeH', 'tilt', 'browY', 'browTilt', 'brow', 'mouthY', 'mouthW', 'chin', 'taper', 'point', 'lashUp'];
 function checkSpec(P) {
   const no = (list, allowed, what) => { for (const k of list) if (!allowed.includes(k)) throw new Error(`${what}: "${k}" does not exist. Available: ${allowed.join(', ')}`); };

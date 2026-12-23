@@ -135,7 +135,7 @@ function makeHair(P, H, body, q = 1) { // body: distance field of the clothed bo
     }
     const lock = tube(pts, { w: l.w, th: l.th || .034, out, section: RIDGE, N, shape: l.tuck ? t => t < .3 ? mix(.04, 1, sqrt(t / .3)) : lockShape(l.root, .3)(t) : lockShape(l.root, l.belly), // combed-back hair starts as a wisp at the hairline
       color: t => lerp3(base, tip, smooth(.45, 1, t) * (P.hairTip && !l.plain ? 1 : 0)).map(v => clamp(v * tone)) });
-    return l.axis ? Object.assign(K.bendNormals(lock, (x, y, z) => [[x - l.axis[0], .1, z - l.axis[2]], .6]), { tail: true }) : lock; // a tail is shaded around its own middle, not around the head
+    return l.axis ? Object.assign(K.bendNormals(lock, (x, y, z) => [[x - l.axis[0], .1, z - l.axis[2]], .6]), { tail: true, root: l.axis }) : lock; // a tail is shaded around its own middle, not around the head
   });
   // cap: closes every gap between locks; its edge stays hidden below them
   const up = P.hair === 'tied' ? .05 : 0, line = (x, z) => up * smooth(-.3, 0, z) * smooth(.25, .1, z) + (z > .1 ? hairline(Math.atan2(x, z + .05)) : mix(.0, P.hair === 'short' ? -.2 : P.hair === 'tied' ? -.29 : -.34, smooth(.1, -.25, z))), dark = base.map((v, i) => v * (P.hair === 'tied' || P.bangs === 'none' ? [.9, .87, .9] : base[0] + base[1] + base[2] > 2.1 ? [.84, .82, .87] : [.72, .68, .76])[i]), cf = (x, y, z) => H.base(x, y, z) - .022;
@@ -146,12 +146,13 @@ function makeHair(P, H, body, q = 1) { // body: distance field of the clothed bo
   if (P.hair === 'long') { const tone = c => c.map((v, i) => v * (base[0] + base[1] + base[2] > 2.1 ? [.85, .82, .88] : [.66, .6, .74])[i]); m = K.paint(m, (x, y, z, nx, ny, nz) => max((nx * x + nz * (z + .1)) / hypot(x, z + .1, .05) + .45, (y - .35) * 5), // continuous, or the cut leaves ragged patches
     (x, y) => tone(lerp3(base, tip, P.hairTip ? smooth(-.35, -(P.hairLength || 1.9) * .9, y) : 0))); } // the side facing the body is darker
   m = K.bendNormals(m, (x, y, z) => [[x, (y - .05) * smooth(-.5, .1, y) + .12, z + .04], .5]);
+  const tails = []; { let n = m.pos.length / 3; for (const l of locks) if (l.tail) tails.push({ from: n, to: n += l.pos.length / 3, root: l.root }); } // for the bones: which points belong to which tail
   m = K.merge([m, ...locks.filter(l => l.tail)]);
   // the same locks seen from the front, moved down: painted on the forehead as their shadow
   const sh = [...st.front, ...st.side].map(l => { const c = drape(field, l.p, () => .03, 10); return S2.stroke(c.map(p => [p[0] + .012, p[1] - .035]), l.w * .95, lockShape(l.root, l.belly), 10); });
   const ball = (x, y, z) => [[x, (y - .05) * smooth(-.5, .1, y) + .12, z + .04], .5];
   const ties = st.rings.map(([o, d]) => { const f = (x, y, z) => { const p = K.vsub([x, y, z], o), a = K.dot(p, d); return hypot(max(0, sqrt(max(0, K.dot(p, p) - a * a)) - .062), max(0, abs(a) - .02)) - .018; }; return K.simplify(K.surfaceNets(f, { lo: o.map(v => v - .13), hi: o.map(v => v + .13), h: .013, color: () => rgb(P.tieColor || '#c8443c') }), { tol: .002, sdf: f }); });
-  return { mesh: m, ties: ties.length ? K.merge(ties) : null, shine: shines.length ? K.bendNormals(K.merge(shines), ball) : null, shadow: S2.any(...sh) };
+  return { mesh: m, tails, ties: ties.length ? K.merge(ties) : null, shine: shines.length ? K.bendNormals(K.merge(shines), ball) : null, shadow: S2.any(...sh) };
 }
 // beard and mustache, separate from the hair so a bald head can have one
 function makeBeard(P, H, body) {

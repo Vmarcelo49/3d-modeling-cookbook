@@ -42,6 +42,23 @@ opaque clothes, delete the hidden skin; it otherwise pokes through when moving.
 
 **Test poses** (use `--pose` in the preview): arm overhead, elbow 120°, knee 120°, thigh forward 90°, head turned 60°, fist. Look for collapse, candy-wrapper twist and parts left behind.
 
+## Swinging bones
+Persons of the anime builder have chains for long hair, skirts, capes and panels (`swing` in its guide). Number 1 is at the root, the parent is head, hips or chest:
+`hair1.L hair1.C hair1.R` · `ponytail1.C` · `twintail1.L` · `skirt-front1.L skirt-knee1.L skirt-side1.L skirt-back1.L` (and `.R`) · `cape1.L cape1.C cape1.R` · `panel1.a`
+
+Use **either** the movement stored in the clips **or** physics. For physics: delete the tracks of these bones from the clips (or mask the bones out), then per chain:
+| Engine | Tool |
+|---|---|
+| Godot 4.4+ | `SpringBoneSimulator3D` below the skeleton: one setting per chain, root bone = number 1, end bone = last number; `SpringBoneCollisionCapsule3D` as its children on thighs, shins, chest |
+| Unity | a spring bone component on every number 1 (UniVRM `VRMSpringBone`, Magica Cloth, Dynamic Bone), capsule colliders on thighs, shins, chest |
+| Unreal | an Anim Dynamics or KawaiiPhysics node per chain in the animation blueprint, root bone = number 1 |
+| three.js | `@pixiv/three-vrm-springbone`, or keep the clips |
+
+- Start values: hair soft (little stiffness, some drag), skirt stiffer, cape in between. Strong drag stops endless swinging.
+- **Skirt:** colliders on thighs **and** shins, a little thicker than the leg. Cloth between two chains is not checked, so a thick collider is safer than an exact one.
+- Loaders may drop the dots: three.js calls `hair1.L` `hair1L`.
+- For your own models: chains of 2-4 bones through the hanging part, 6 to 8 chains around a skirt, no weight on the thighs below the first joint.
+
 ## UVs and textures
 Seams in hidden places: inner arm and leg, back of the head, sole. Give the face more texture space than its area suggests. Mirrored
 halves may share UVs if nothing is asymmetrical. Usual size: 1k-2k per character, 512 on mobile.

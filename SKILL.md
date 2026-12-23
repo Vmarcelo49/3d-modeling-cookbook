@@ -54,6 +54,7 @@ special items of the request. The builders are neutral parts lists, not fixed ch
 | **Hand poses and hand animation** | `hands: { R: 'fist' }`; every rigged person carries 16 poses per hand as clips | `human/hands.md` section 7 |
 | **Walk, run, jump, attack, hurt, death** | in every rigged person as clips; `moves: { weight, posture ... }` makes them fit the person | `human/movement.md` |
 | **Blinking, talking, happy, angry, sad, surprised** | in every anime person as shape keys and clips (`face\|happy`) | `starters/anime-figure/GUIDE.md`, Moving face |
+| **Hair, skirts, capes that swing** | bones and movement in every anime person; `swing: { hair, cloth }`; ready for spring bones | `core/game-ready.md`, Swinging bones |
 | **Animal walks, gallops, flies** | in every animal of the builder as clips; `moves: { weight, head, run: { gait } }` | `starters/creature/GUIDE.md`, Movements |
 | Single part or object: hair, cloth, strap, eye, limb | functions in `starters/cookbook.mjs` (each one runs) | the matching guide in section 3 |
 
@@ -162,6 +163,7 @@ designs: a style reference is not a request to copy an existing character.
 - `scripts/fresh.mjs`: compares a data file with the examples, used by the builders.
 - `starters/body.js`: the body for all persons, two bases and 18 sliders. `starters/hands.js`: hand shape, finger bones, poses, clips.
 - `starters/limbs.js`: tentacles, tails, animal legs as tubes with bones. `starters/poses.js`: arm poses as clips, by name or by the point the hand reaches. `starters/moves.js`: walk, run, attack ... for any person; `starters/gaits.js`: walk, gallop, flight for any animal.
+- `starters/swing.js`: chains of bones for hanging hair and cloth, and their movement in every clip.
 - `starters/anime-figure/expressions.js`: lids, mouth shapes and feelings of the anime face as shape keys.
 - `scripts/check.mjs`: finds loose pieces, missing skeleton, empty meshes, wrong height; for persons also a trunk that stretches with the arm, hands without fingers, a face without profile, a missing neck; for movements loops that jump, feet that slide, bodies that sink. `scripts/review.mjs`: check plus one picture with all views, a walking pose and head close-ups.
 - `starters/effects/props.js`: worked examples of scene things (palm, umbrella, surfboard, sailboat) for the beach stage.
