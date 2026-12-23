@@ -16,7 +16,7 @@ Mermaid, naga, octopus, centaur, spider woman, ghost, a robot on a wheel, tail, 
 In your copy of `starters/anime-figure/template.js`:
 ```
 legs: false,                 // no legs, feet, their bones; the hips are closed below
-wear: { top: {...}, belt: { y: 4.4, ... } },   // tights, trousers and boots are not possible; skirt, apron, tails are
+wear: { top: {...}, belt: { y: 4.4, ... } },   // no top = bare skin down to the hips; or bikini. Tights, trousers, shorts, briefs, suit and boots are not possible; skirt, apron, tails are
 limbs: [ ... ],              // what grows there instead
 ```
 Heights stay the ones of the guide: crown 7, waist 4.5, hips 3.9, ground 0. `meters` still means ground to crown. The belt at 4.4 hides the change from skin to limb; without one put a hem, fins or scales there.

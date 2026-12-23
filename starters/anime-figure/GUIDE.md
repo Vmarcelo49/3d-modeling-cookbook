@@ -45,6 +45,9 @@ Values that still read when the whole figure is seen small. Combine and adjust t
 | hair behind the ear | `tuck: 'L'`, `'R'` or `'both'` with `long` or `bob`: shows the ear, frees the profile, good place for a clip or earring |
 | small or strong chin | `face: { chin: .4 }` soft and set back; `1.6` strong, with `taper: 2.5` for a sturdy man |
 | hat, glasses, animal ears, bag, weapon | `add` with a ready `item`, see below |
+| swimmer, surfer, beach | `bikini` + `briefs` + `sarong`, or `suit`; `shorts` with `print` and nothing above. Scene: `../effects/GUIDE.md`, stage `beach` |
+| shirtless fighter, sumo, merman | leave out `top`; add belt, wraps, strap, necklace, or the chest stays empty |
+| superhero, diver, dancer | `suit` with `sleeve: 1.8, leg: .7, neck: 6, stripe`, then belt, boots, gloves, cape |
 | archer | `longbow` + `hold: 'L'` + `quiver`, one long glove |
 | scarf, bandana at the neck | `scarf` in a color that differs from the garment below |
 | glowing thing | a part with `glow: true` |
@@ -58,6 +61,11 @@ Two bases, `male` and `female`, and sliders as in a character editor: `body: { b
 
 Sliders: `weight muscle shoulders chest bust waist belly hips glutes thighs calves arms neck handSize footSize torsoLength legLength armLength`.
 Types (ready sets, your sliders win): `average slim athletic muscular curvy heavy stocky lanky elder teen child`. `teen` and `child` have a fixed neutral trunk; `bust`, `hips` and `glutes` cannot be set there. Recipes per kind of person: `../../human/torso.md` section 0.
+
+## Body without clothes
+No garment is required. Below the clothes lies one smooth, closed body, and whatever `wear` leaves open shows skin without a seam. Bare chest: leave out `top`. Barefoot: leave out `boots`.
+**To make a garment from scratch, `--bare 1` is useful:** it builds only the body. Then grow the garment on it with `dress` ("Own shapes", below).
+`bodyLines: false` removes the drawn lines (collarbone, navel, chest) on bare skin. Types `teen` and `child` always wear a top and trousers, shorts or a skirt.
 
 ## Hands: `hands`
 `hands: { L: 'open', R: 'fist' }` sets the built-in pose. Poses: `relaxed open flat splay fist grip point peace three four thumb-up ok pinch rock call claw`.
@@ -73,12 +81,17 @@ Arms `L`, `R`: `forward up side staff hip chest raise down`, a point `[x, y, z]`
 Crown 7, head center 6.5, chin 6, neck 5.9, shoulder 5.6, chest 5.1, waist 4.5, hips 3.9, crotch 3.5, knee 2, ankle .4. Along the arm: 0 shoulder, 1 elbow, 2 wrist. The character's left is +x, front is +z.
 
 ## Wardrobe
-All need `color`. Lengths `hem`, `top`, `y`, `to` are heights from the table above. Two of a kind: add a digit (`belt2`).
+All need `color`, none is required. Lengths `hem`, `top`, `y`, `to` are heights from the table above. Two of a kind: add a digit (`belt2`).
 
 | Garment | Main options (default) |
 |---|---|
-| `top` (required) | `neck` (6.0 high, 5.7 wide open), `sleeve` (none = armhole with the `edge` around it; .5 short, 1.1 elbow, 1.8 long), `flare`, `loose` (.03), `edge`, `stripe` |
+| `top` | `neck` (6.0 high, 5.7 wide open), `sleeve` (none = armhole with the `edge` around it; .5 short, 1.1 elbow, 1.8 long), `flare`, `loose` (.03), `edge`, `stripe` |
 | `tights` / `trousers` | trousers: `loose` (.05; .1 baggy), `to` = height where they end. **Leave `to` out with boots**: they tuck in. 2.3 ends at the knee, 2.9 shorts; everything below shows skin |
+| `bikini` | `style`: `halter` (tied behind the neck), `band` (no straps), `sport` (wide straps; also a sports bra or crop top), `edge`, `strap` color |
+| `briefs` | swim briefs, bottom of a bikini or of armor: `high` (0 short legs, 1 normal, 1.3 high at the side), `top` (upper border), `edge`, `stripe` |
+| `suit` | one piece, close to the skin: swimsuit, leotard, wetsuit, hero or space suit. `sleeve` (none; .5, 1.8), `leg` (none = cut like briefs; 2.6 above the knee, .7 long), `neck` (5.45; 6 closed), `back`, `edge`, `stripe` (color of the sides) |
+| `shorts` | wide, with room at the hem: `to` (2.72; 3.1 short, 2.1 below the knee), `loose` (.1), `waist`, `hem`, `cord` colors, `print: ['#..', '#..']` flowers all around, or `print: { kind: 'flower', colors, leaves }`, `kind` also `dot`, `star` |
+| `sarong` | cloth knotted at the hip, open over one thigh: `hem` (2.12), `side` (`'L'`), `flare`, `edge`, `lining`, `bands` |
 | `skirt` | `hem` (needed), `flare` (.3), `pleats` (0; 14-20), `point` (zigzag hem), `open` (.4 = open front, a coat skirt), `tail` (longer back), `lining`, `edge`, `bands: [[from, to, color]]` |
 | `jacket` | `hem` (needed; 4.7 cropped, 4.0 hip), `open: [hem, collar]` half gap (.1, .3), `sleeve` (1.8), `flare`, `loose` (.055), `sleeveBand: [from, to, color]`, `lining`, `edge` |
 | `collar` | `height` (.3), `gap` (.5), `spread`, `lining`, `edge` |
@@ -133,6 +146,18 @@ extra: ({ B, K, put, cloth, panel, band, lathe }) => {
   put('sash', band(over(.036), [[-.3, 5.7, .1], [0, 5.1, .4], [.35, 4.5, .2]], { w: .06, color: '#c8443c' }), 'cloth', 'chest');
 },
 ```
+**A garment of your own: `dress`.** It grows a layer on the bare body; `keep` says where it stays (0 or more = cloth). It bends with the body and hides the skin below. Nothing else is needed:
+```
+wear: {},
+extra: ({ dress, print, B }) => {
+  // one-shoulder tunic. x, y, z in head heights; arm: 0 on trunk and legs, else the place along the arm (1 elbow, 2 wrist)
+  dress('tunic', { over: (x, y, z) => .03 + .1 * Math.max(0, 4.4 - y), low: 2.8, high: 5.95, color: '#7a4a8c', edge: '#e2b04a',
+    keep: (x, y, z, arm) => Math.min(y - 3, arm ? .3 - arm : 1, 5.45 + .9 * x - y) });
+},
+```
+`over`: distance from the skin (.022 tight, .06 loose), a number or a function: growing toward the hem makes it swing. `low`, `high`: height range to search. `keep` is the smallest of all borders: `y - 3` hem at 3, `6 - y` neck, `.5 - arm` sleeve length, `Math.abs(x) - .1` open in front (with `z > 0 ? ... : 1`), `x` only the left half. Also `lining`, `thick`, `paint`. Between the legs it follows each leg; for a cloth that hangs across use `skirt` or `sarong`.
+`print(field, [[x of the axis, angle, height, radius, number of the color], ...], { colors, kind, leaves })` lays flowers, dots or stars on a surface, for example `print((x, y, z) => B.close(x, y, z) - .022, [[0, 0, 5.1, .15]], { colors: ['#ffc24a'], kind: 'star' })`.
+
 `cloth(field, { lo, hi, keep, color, edge })` grows a garment from `B.clothed` (trunk as cloth lies on it; the bare `B.torso` would sink into the `top`), `B.armF`, `B.legF`, `B.lower`, `B.handF`: see any entry of `WEAR` in `figure.js`. More recipes: `../cookbook.mjs`.
 Extra hair locks: `locks: [{ p: [[x, y, z], ...], w: .1 }]` in head space (center 0, chin -.5).
 

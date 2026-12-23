@@ -2,6 +2,7 @@
 module.exports = {
   // water
   'anime-beach': { stage: 'shore', look: 'anime', sky: 'day', wind: { angle: 200, strength: .35 }, water: { look: 'anime' }, grass: { area: [40, 14], at: [0, -9], count: 16000, height: .3 } },
+  'beach-day': { stage: 'beach', look: 'anime', wind: { angle: 20, strength: .35 }, actors: [{ prop: 'palm', at: [-3.2, -.9], turn: -8, scale: .7 }, { prop: 'umbrella', at: [2.9, -1.9] }, { prop: 'towel', at: [2.5, -.9], turn: 24 }, { prop: 'beach-ball', at: [2.1, -.05] }, { prop: 'sandcastle', at: [-1.75, .1], turn: 14 }, { prop: 'sailboat', at: [-18, -52], turn: -108 }] }, // people: { model: 'hero.glb', clip: 'hello', at: [-.6, 0] } first in actors
   'real-lake': { stage: 'shore', look: 'real', sky: 'sunset', wind: { angle: 200, strength: .4 }, water: { look: 'real', waves: .06 }, grass: { area: [40, 14], at: [0, -9], count: 16000, height: .3, root: '#2f4a24', tip: '#7d9348' } },
   'mirror-pond': { stage: 'shore', look: 'real', sky: 'day', wind: { angle: 200, strength: .1 }, water: { look: 'real', waves: .01, ripple: .08, mirror: true, foam: .3 } },
   // wind and rain

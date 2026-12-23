@@ -64,9 +64,10 @@ Known limits: 120k-200k triangles at normal quality, about 90k with `--quality .
 hair is one simple recipe; a `child` gets child proportions but still a rather grown-up face; even triangles, no animation loops. Toes have no bones.
 
 ## anime-figure
-Inset eyes, lock hair, layered garments, bare feet or boots, other limbs instead of legs, props, skeleton, hand clips, own arm poses. 3 eye shapes, 4 hairstyles (tied in 4 ways or a bun, tucked behind the ear), 15 garments. `cast.js` shows two finished characters as data; `head.js`, `hair.js`, `figure.js` hold the parts.
+Inset eyes, lock hair, layered garments, bare feet or boots, other limbs instead of legs, props, skeleton, hand clips, own arm poses. No garment is required: below lies a smooth closed body. 3 eye shapes, 4 hairstyles (tied in 4 ways or a bun, tucked behind the ear), 21 garments. `cast.js` shows two finished characters as data; `head.js`, `hair.js`, `figure.js` hold the parts.
 ```
 node anime-figure/build.mjs hero.glb my-character.js                                     # builds, checks, writes hero-review.png
+node anime-figure/build.mjs body.glb my-character.js --bare 1                             # only the body, useful for making a garment from scratch
 node anime-figure/build.mjs lume.glb lume                                                # a demonstration character
 node anime-figure/build.mjs test.glb caio --hair long --hairColor "#a03a3a" --review 0   # one with changes
 ```
@@ -108,6 +109,8 @@ Moving effects for three.js in one file, `fx.js`: anime and realistic water, sky
 ```
 node effects/build.mjs hero-fire.html fire --model hero.glb
 node effects/build.mjs --copy rainy-yard my-scene.js
+node effects/build.mjs --copy beach-day my-scene.js                                      # beach with palm, umbrella ...; add people as actors with a clip
+node effects/build.mjs --prop palm palm.glb                                              # one of its things as a file
 ```
 The result is a page and a picture with six moments, not a `.glb`.
 

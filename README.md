@@ -15,7 +15,9 @@ file, change the look. A whole scene with posed characters is one command away.
 
 ![Catalog: quadrupeds and flying creatures, vehicles and weapons, modular buildings](previews/temas-novos.png)
 
-![Beach scene with two characters](previews/beach-print.png)
+![Beach scene with two posed characters](previews/beach-duo.png)
+
+The three files behind this picture are in `examples/beach-duo/`.
 
 ## What is in the box
 
@@ -24,7 +26,7 @@ file, change the look. A whole scene with posed characters is one command away.
 | `SKILL.md` | the decision map: reads which guide a task needs, then builds |
 | `core/` | techniques, styles, scale, game-ready pass, character editor, anime shading |
 | `human/` `creatures/` `objects/` `environment/` `effects/` | focused guides: bodies and parts, hybrids, animals, vehicles/weapons, architecture/water/weather, auras |
-| `starters/` | working builders: anime figure, toy avatar, creature, machine (vehicles/weapons), building kit, effects, human figure, cookbook recipes; shared parts: `body.js` (two bases with sliders), `hands.js` (16 poses as clips), `limbs.js` (tentacles, tails, animal legs), `poses.js` (arm poses as clips) |
+| `starters/` | working builders: anime figure, toy avatar, creature, machine (vehicles/weapons), building kit, effects, human figure, cookbook recipes; shared parts: `body.js` (two bases with sliders), `hands.js` (16 poses as clips), `limbs.js` (tentacles, tails, animal legs), `poses.js` (arm poses as clips), `effects/props.js` (palm, umbrella, surfboard, sandcastle ... for scenes) |
 | `scripts/` | `preview.mjs` (contact sheets, any GLB), `review.mjs` (checks + one picture), `check.mjs` (loose pieces, weights, hands, face, size), `fresh.mjs` (tells when a file is still the example), `sdfkit.js` (shapes, lofts, meshing, GLB export) |
 | `examples/` | filled-in character and scene files you can copy and rewrite |
 | `previews/` | renders made with the builders |
@@ -44,6 +46,7 @@ node starters/anime-figure/build.mjs hero.glb my-character.js     # writes hero.
 # a scene: water, wind, rain, auras — plus any .glb as an actor
 node starters/effects/build.mjs --copy anime-beach my-scene.js
 node starters/effects/build.mjs scene.html my-scene.js            # moving page + review picture
+node starters/effects/build.mjs --copy beach-day my-beach.js      # sand, sea, palm, umbrella; add people with a pose
 
 # inspect any GLB you have
 node scripts/review.mjs model.glb review.png
@@ -67,7 +70,20 @@ legs: false,                                                                    
 limbs: [{ name: 'tail', points: [[0, 4.4, 0], [0, 2.1, .05], [0, .1, -.9], [0, .25, -1.9]], size: ['body', .33, .14, .06], color: '#2f8c96', fin: {} }],
 ```
 
-Sliders: `human/torso.md`. Hands: `human/hands.md`. Hybrids: `human/hybrids.md`.
+No garment is required: below the clothes lies one smooth, closed body. To make a garment from scratch, `--bare 1` is
+useful, it builds only the body:
+
+```bash
+node starters/anime-figure/build.mjs body.glb my-character.js --bare 1
+```
+
+```js
+wear: { shorts: { color: '#1d3f73', print: ['#ff6a50', '#fff1cf'] } },     // 21 garments, from bikini and suit to coat and cape
+extra: ({ dress }) => dress('vest', { over: .04, low: 4.2, color: '#7a4a8c', // a layer grown from the body; keep says where it stays
+  keep: (x, y, z, arm) => Math.min(y - 4.3, 5.8 - y, arm ? -1 : 1, z > 0 ? Math.abs(x) - .08 : 1) }),
+```
+
+Sliders: `human/torso.md`. Garments and `dress`: `starters/anime-figure/GUIDE.md`. Hands: `human/hands.md`. Hybrids: `human/hybrids.md`.
 
 ## The loop that decides quality
 

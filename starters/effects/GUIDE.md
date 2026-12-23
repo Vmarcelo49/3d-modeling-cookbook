@@ -7,7 +7,7 @@ Moving effects as shaders and particles, all in one file, `fx.js`, for three.js 
 1. Say in one line what the player should understand at once: "this hero is poisoned", "the sea is calm and warm".
 2. Quick look with your model: `node <skill>/starters/effects/build.mjs hero-fire.html fire --model hero.glb`
    Own scene: `node <skill>/starters/effects/build.mjs --copy anime-beach my-scene.js`, change it, then `node <skill>/starters/effects/build.mjs scene.html my-scene.js`
-   Examples: `anime-beach`, `real-lake`, `mirror-pond`, `storm-sea`, `toxic-swamp`, `lava-lake`, `snow-field`, `windy-meadow`, `rainy-yard`, `fire`, `ice`, `electric`, `poison`.
+   Examples: `beach-day`, `anime-beach`, `real-lake`, `mirror-pond`, `storm-sea`, `toxic-swamp`, `lava-lake`, `snow-field`, `windy-meadow`, `rainy-yard`, `fire`, `ice`, `electric`, `poison`.
 3. Open `scene-review.png`, fix every MUST FIX and every "no", build again. Two rounds are usual.
 4. Give the user the `.html` (drag to turn, wheel to zoom, slider for the strength of an aura) and, for a game, `fx.js` with the lines from "In the game".
 
@@ -16,7 +16,7 @@ Moving effects as shaders and particles, all in one file, `fx.js`, for three.js 
 ## Scene file
 ```js
 module.exports = {
-  stage: 'shore',            // shore (beach, rocks, jetty) | sea (open water) | swamp (shallow water, islets, bare trees) | meadow | yard (hut, road, crates) | plain (empty floor, for characters)
+  stage: 'shore',            // beach (sand, the sea behind the people, sun in their faces) | shore (grass bank, rocks, jetty; seen from the water) | sea (open water) | swamp (shallow water, islets, bare trees) | meadow | yard (hut, road, crates) | plain (empty floor, for characters)
   look: 'anime',             // anime | real: applies to every effect and to the light
   sky: 'day',                // day | sunset | overcast | night, or own: ['#07130f', '#2f5a3c', '#b9f5c0', [-.35, .6, -.4]] = top, horizon (also the fog), color of the light, where it comes from
   fog: [14, 60],             // begins and ends, meters; good with rain
@@ -29,6 +29,21 @@ module.exports = {
 Positions `at: [x, z]` are meters; +z points toward the camera. `turn` is in degrees: at 0 the model faces the camera (when it was built facing +z). Models are relative to the scene file. Leave out what is not needed.
 `ground: '#6e5a22'` colors the ground of the stage (without it: the `root` color of the grass), `trees: ['#d9731f', '#c9a02a']` colors its trees, `trees: false` removes them, `props: false` removes rocks and jetty. Autumn, snow, desert are made this way. `actors` also takes `y` (height), `scale`, `tilt: [180, 0, 0]` (degrees; here point down) with `sink: .25` (meters into the ground, for a sword that is stuck), `pose` ("upperarm.L:0,0,-40"), `sway: { amount: .3 }` (tree, flag; not for models with a skeleton), `floats: true` (boat rides the waves; `y: -.4` puts the hull 40 cm into the water),
 `amount: .5` (aura has reached half the body), `grow: 2` (seconds the aura needs from the feet to the head), `start`.
+
+## People and things in a scene
+```js
+module.exports = { stage: 'beach', look: 'anime',          // sky, water, clouds, island and gulls are set already; props: false removes the background
+  actors: [
+    { model: 'mara.glb', clip: 'hello', at: [-.6, 0], turn: 5 },                       // clip: a pose from `poses` of the character file
+    { model: 'teo.glb', clip: ['pose|shaka', 'hand.L|open'], at: [.5, -.1] },           // several: a later one wins; 'limbs|sway' keeps moving
+    { prop: 'surfboard', at: [1.2, -.2] }, { prop: 'palm', at: [-3.2, -.9], scale: .7 }, { prop: 'umbrella', at: [2.9, -1.9], colors: ['#3a6ea5', '#ffffff'] },
+  ] };
+```
+- **Pose:** write `poses` in the character file (`../anime-figure/GUIDE.md`), build it, name it in `clip`. `pose: "bone:x,y,z;..."` is only for models without clips. Feet are put on the ground by themselves; give `y` for a jump.
+- **Touching:** the build prints where the wrists are (`hands teo.glb: wrist L [.89, 1.63, 0]`). Put the board, table or partner there, or move the wrist with a point in `poses`.
+- **Composition:** the first picture (`eye`) looks at [0, 1.5, 0] from the front. Lead people at x -.7 to .7, tall things beside and behind them, small ones in front; nothing in front of a face. Own camera: `views: { hero: [x, y, z, look-at x, y, z, lens angle] }, shots: [['hero', 3], ...]`.
+- **Props:** `palm umbrella towel surfboard cooler beach-ball sandcastle starfish shell sailboat`, background `clouds island gulls`. Colors in the order of `--help`. `lie: true` tilts a flat thing with the ground. They are worked examples: anything else is built the same way (`props.js`) or with the machine builder and `model`. As a file for the game: `node <skill>/starters/effects/build.mjs --prop palm palm.glb`.
+- Start: `--copy beach-day my-scene.js`, then put the people first in `actors`.
 
 ## Options that matter
 | Effect | Option | Meaning |

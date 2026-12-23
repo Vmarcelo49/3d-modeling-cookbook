@@ -23,7 +23,12 @@ function makeBody(P) {
   // room the trunk needs to the side, front and back: bounds for meshing
   const far = (F, a, ys) => max(...ys.map(y => ring(F, a, y))), up = [4.1, 4.4, 4.7, 5, 5.2, 5.5, 5.75], low = [3.55, 3.75, 4, 4.25];
   B.lim = { x: max(far(B.clothed, PI / 2, up), B.sh[0] + .1) + .16, f: far(B.clothed, 0, up.concat(low)) + .2, k: far(B.clothed, PI, up.concat(low)) + .2, hip: max(far(B.core, PI / 2, low), ...[2.6, 3, 3.3].map(y => ring(B.legF, PI / 2, y)), .42) + .15 };
-  B.collar = max(.2, B.neckR + .05); return B;
+  B.collar = max(.2, B.neckR + .05);
+  // the whole bare body as one field, and the box around it: what `dress` and close-fitting garments grow from
+  B.skin = (x, y, z) => min(B.upper(x, y, z), B.lower(x, y, z, 0)); B.close = (x, y, z) => min(uni(B.clothed(x, y, z), B.armF(x, y, z), .1), B.lower(x, y, z, 0));
+  B.box = { lo: [-B.wr[0] - .3, .3, -B.lim.k - .1], hi: [B.wr[0] + .3, 6.1, B.lim.f + .1] };
+  B.onArm = (x, y, z) => { const t = B.along(x, y, z); return t > .12 && B.armF(x, y, z) < B.torso(x, y, z) ? t : 0; }; // 0 on trunk and legs, else the place along the arm: 1 elbow, 2 wrist
+  return B;
 }
 /* longer or shorter legs and trunk: heights are stretched piece by piece; hands, head and objects only move along */
 function stretch(B) {
@@ -73,8 +78,56 @@ const ring = (F, a, y) => { let r = 1.15; for (let i = 0; i < 26; i++) { const d
 const hangs = (F, a, y0, y, low = 3.8, n = 8) => { let r = 0; for (let i = 0; i <= n; i++) r = max(r, ring(F, a, max(low, mix(y0, y, i / n)))); return r; };
 const mirrored = m => Object.assign(K.merge([m, K.mirrorX(m)]), m.shell && { shell: [...m.shell, ...K.mirrorX({ ...m, idx: m.shell }).idx.map(i => i + m.pos.length / 3)] });
 
+const tight = (F, d) => (x, y, z) => F(x, y, z) - d, close = m => { m.cover.close = true; return m; }; // close-fitting: moves exactly like the skin, so the skin below may go
+
+/* pattern on a garment, as thin flat pieces that keep a crisp edge. field: surface of the garment
+ * list: [x of the axis it wraps, angle around that axis (0 front, 90 left side), height, radius, number of the color] */
+const SHAPE = { flower: (r, t) => (x, y) => { const a = Math.atan2(y, x) + t, k = abs(cos(a * 2.5)); return hypot(x, y) - r * (.5 + .5 * k ** .55 + .035 * cos(a * 15)); }, dot: r => (x, y) => hypot(x, y) - r * .8, star: (r, t) => S2.poly(Array.from({ length: 10 }, (_, i) => [cos(t + i * PI / 5) * r * (i % 2 ? .45 : 1), sin(t + i * PI / 5) * r * (i % 2 ? .45 : 1)])),
+  leaf: (r, t) => (x, y) => { const u = x * cos(t) + y * sin(t), v = -x * sin(t) + y * cos(t), q = u / r; return q < 0 || q > 1 ? hypot(x - r / 2 * cos(t), y - r / 2 * sin(t)) : abs(v) - r * .3 * sin(PI * q) ** .8; } };
+const SPOTS = [[1, 5, 3.62, .19], [1, 40, 3.12, .19], [1, 88, 3.68, .2], [1, 100, 3.02, .16], [1, -12, 2.93, .12], [-1, -30, 3.88, .17], [-1, -8, 3.2, .2], [-1, -62, 2.96, .17], [-1, -78, 3.5, .2], [1, 48, 4.0, .13], [1, 178, 3.72, .2], [1, 165, 3.02, .18], [-1, 182, 3.35, .2], [-1, -150, 2.92, .15], [-1, -128, 3.95, .15]];
+function printed(put, name, field, list, { colors = ['#ffffff'], leaves, kind = 'flower', heart } = {}) {
+  if (!SHAPE[kind]) throw new Error(`print.kind "${kind}" does not exist. Available: ${Object.keys(SHAPE).join(', ')}`);
+  list.forEach(([cx, deg, y0, r, n = 0], i) => { const a = deg * PI / 180, o = [sin(a), 0, cos(a)], at = (x, y) => ({ from: [cx + o[0] * 1.2 + o[2] * x, y0 + y, o[2] * 1.2 - o[0] * x], dir: [-o[0], 0, -o[2]] });
+    const lay = (f, c, lift, q) => put(name, K.decal(field, f, { lo: [-q, -q], hi: [q, q], h: .02, at, lift, color: rgb(c), depth: .16, reach: 2 })), c = colors[n % colors.length];
+    if (leaves) for (const [l, t] of [[1.6, .5], [1.5, 2.9]]) lay(SHAPE.leaf(r * l, i * 1.9 + t), leaves, .007, r * 1.7);
+    lay(SHAPE[kind](r, i * .8), c, .012, r * 1.1); if (kind === 'flower') lay((x, y) => hypot(x, y) - r * .2, heart || colors[(n + 1) % colors.length], .017, r * .3); });
+}
+
 // ---------- wardrobe: each entry adds parts. put(name, mesh, kind) ; kind: cloth | metal | flat | skin ----------
 const WEAR = {
+  // ---- close to the skin: swimwear, sportswear, underlayers. They follow the bare body, so nothing has to lie below them
+  // style: halter (tied behind the neck), band (no straps), sport (wide straps)
+  bikini: (B, c, put) => {
+    const S = S2, k = ring(B.clothed, PI / 2, 5.1) / .43, style = c.style || 'halter', P = l => S.poly(l.map(([x, y]) => [x * k, y])), G = tight(B.clothed, .024), at = [-.05, .7];
+    const front = { halter: P([[at[0], 4.86], [at[1], 4.86], [at[1], 4.985], [.44, 5.0], [.345, 5.22], [.245, 5.5], [.175, 5.5], [.1, 5.24], [0, 5.04], [at[0], 5.04]]), band: P([[at[0], 4.92], [at[1], 4.92], [at[1], 5.3], [.3, 5.36], [at[0], 5.3]]), sport: P([[at[0], 4.8], [at[1], 4.8], [at[1], 5.02], [.45, 5.14], [.39, 5.4], [.385, 6], [.2, 6], [.19, 5.6], [.13, 5.42], [0, 5.36], [at[0], 5.36]]) }[style]; if (!front) throw new Error(`wear.bikini.style "${style}" does not exist. Available: halter, band, sport`);
+    const back = style === 'sport' ? P([[at[0], 4.8], [at[1], 4.8], [at[1], 5.02], [.42, 5.16], [.385, 5.4], [.385, 6], [.2, 6], [.18, 5.66], [at[0], 5.5]]) : style === 'band' ? (x, y) => abs(y - 5.09) - .17 : (x, y) => abs(y - 4.9225) - .0625, keep = (x, y, z) => z > (style === 'sport' ? -.03 : .02) ? -front(abs(x), y) : -back(abs(x), y);
+    put('bikini', close(cloth(G, { lo: [-B.lim.x, 4.7, -B.lim.k], hi: [B.lim.x, style === 'sport' ? 6.0 : 5.62, B.lim.f], h: .025, keep, color: c.color, edge: c.edge, edgeW: .028, edgeBy: style === 'halter' ? (x, y, z) => z > .02 ? keep(x, y, z) : 1 : keep, thick: .022, tol: .004 })));
+    if (style === 'halter') for (const s of [1, -1]) put('bikini', band((x, y, z) => B.upper(x, y, z) - .004, [[s * .21 * k, 5.46, .3], [s * (.02 + B.neckR * 1.2), 5.62, .24], [s * (.02 + B.neckR), 5.76, .12], [s * B.neckR, 5.86, -.04], [s * B.neckR * .5, 5.9, -.17], [0, 5.9, -.21]], { w: .019, th: .013, color: c.strap || c.edge || c.color }), 'cloth', 'chest');
+  },
+  // high: how far the leg opening rises at the side, 0 short legs, 1 normal, 1.3 high. top: upper border
+  briefs: (B, c, put) => { const k = max(.4, ring(B.lower, PI / 2, 3.8)) / .55, H = c.high ?? (B.female ? 1 : .55), top = c.top ?? (B.female ? 4.36 : 4.2); put('briefs', close(cloth(tight(B.close, .022), { lo: [-B.lim.hip, 3.1, -B.lim.k], hi: [B.lim.hip, top + .14, B.lim.f], h: .028, keep: (x, y, z) => min(top - y, y - 3.34 - (z > 0 ? 1.02 : .74) * H * abs(x) / k), color: c.color, edge: c.edge, edgeW: .03, thick: .02, paint: c.stripe ? [[(x, y) => abs(x), .36 * k, null, c.stripe]] : [] }))); },
+  // one piece: swimsuit, leotard, wetsuit, hero suit. neck: height of the front neckline; sleeve: none, .5, 1.8; leg: height where the legs end, none = cut like briefs
+  suit: (B, c, put) => { const neck = c.neck ?? 5.45, k = max(.4, ring(B.lower, PI / 2, 3.8)) / .55, G = tight(B.close, .022), wide = B.sh[0] * .92, scoop = (x, y, z) => { const n = (z > 0 ? neck : c.back ?? max(neck, 5.4)); return n >= 5.8 ? n + .25 * z - y : max(n - y, .9 * (abs(x) - (.2 - .04 * smooth(5.2, 5.7, neck)))); };
+    put('suit', close(cloth(G, { lo: [c.sleeve ? B.box.lo[0] : -B.lim.x - .1, c.leg ? max(.3, c.leg - .15) : 3.1, -B.lim.k - .05], hi: [c.sleeve ? B.box.hi[0] : B.lim.x + .1, 6.2, B.lim.f + .05], h: .032, color: c.color, edge: c.edge, edgeW: .035, thick: .02, paint: c.stripe ? [[x => abs(x), ring(B.clothed, PI / 2, 4.6) * .72, null, c.stripe]] : [],
+      keep: (x, y, z) => { const t = B.onArm(x, y, z), arm = c.sleeve ? (t ? (c.sleeve - t) * 1.1 : 1) : t || y > 5 && abs(x) > wide ? -.05 : y > 5 ? wide * mix(1.12, .86, smooth(5.05, 5.4, y)) - abs(x) : 1; return min(arm, t > .3 ? 1 : scoop(x, y, z), c.leg ? y - c.leg : y - 3.34 - (z > 0 ? 1.02 : .74) * (c.high ?? 1) * abs(x) / k); } }))); },
+  /* wide shorts with waistband, hem and cord. to: height where they end (2.72 above the knee, 3.1 short, 2.1 below the knee)
+   * print: list of colors for flowers all around, or { colors, leaves, kind: 'flower' | 'dot' | 'star' } */
+  shorts: (B, c, put) => {
+    const to = c.to ?? 2.72, wide = c.loose ?? .1, F = (x, y, z) => max(B.lower(x, y, z, .02 + .035 * smooth(4.2, 3.7, y) + wide * smooth(3.6, min(to, 3.2), y)) + .07 * wide * sin(Math.atan2(z, abs(x) - .28) * 5) * smooth(3.5, min(to, 3.2), y), .09 * (3.36 - y) - abs(x)), G = (x, y, z) => min(F(x, y, z), B.clothed(x, y, z) - .02), hip = B.lim.hip + wide + .1;
+    const body = cloth(G, { lo: [-hip, to - .12, -B.lim.k - .15], hi: [hip, 4.5, B.lim.f + .15], h: .03, keep: (x, y) => min(y - to, 4.4 - y), color: c.color, lining: c.lining, thick: .02, tol: .004 }); body.cover.keep = (x, y) => min(y - to - .22, 4.3 - y); put('shorts', body);
+    if (c.waist !== false) put('belt', cloth((x, y, z) => G(x, y, z) - .014, { lo: [-hip, 4.1, -B.lim.k - .1], hi: [hip, 4.55, B.lim.f + .1], h: .03, keep: (x, y) => min(y - 4.27, 4.43 - y), color: c.waist || c.color, thick: .02 }));
+    if (c.hem) put('shorts', cloth((x, y, z) => F(x, y, z) - .012, { lo: [-hip, to - .2, -B.lim.k - .15], hi: [hip, to + .25, B.lim.f + .15], h: .03, keep: (x, y) => min(y - to + .015, to + .085 - y), color: c.hem, thick: .035, lining: c.lining || c.color }));
+    if (c.cord) { const z0 = K.project(G, [0, 4.35, 2], [0, 0, -1])[2] + .03; for (const s of [1, -1]) put('belt', K.tube([[0, 4.35, z0], [s * .1, 4.42, z0 + .03], [s * .13, 4.33, z0 + .03], [s * .02, 4.33, z0 + .02], [s * .07, 4.12, z0 + .03], [s * .08, 3.98, z0 + .03]], { w: .014, th: .014, N: 26, M: 6, out: () => [0, 0, 1], color: rgb(c.cord) })); }
+    if (c.print) { const o = Array.isArray(c.print) ? { colors: c.print } : c.print, y = v => mix(to + .1 + .19, 3.95, clamp((v - 2.83) / 1.12)), few = to > 3 ? 1 : 0; printed(put, 'shorts', F, SPOTS.filter((s, i) => !few || i % 3).map(([s, a, v, r], i) => [s * .28, a, y(v), r * (few ? .8 : 1), i]), o); }
+  },
+  // cloth wrapped around the hips and knotted at one side: long at the back, open over one thigh. hem: lowest point, side: of the knot
+  sarong: (B, c, put) => {
+    const s = c.side === 'R' ? -1 : 1, F = (x, y, z) => min(B.lower(s * x, y, z, .02), B.clothed(s * x, y, z) - .02), a0 = .5, way = 2 * PI * 1.03, top = c.top ?? 4.17, low = c.hem ?? 2.12, flip = m => s > 0 ? m : K.mirrorX(m), sh = m => s > 0 || !m.shell ? m : { ...K.mirrorX(m), shell: K.mirrorX({ ...m, idx: m.shell }).idx };
+    const yTop = a => top + .05 * sin(a), hem = u => low + min((top - low) * .61, max(.12, 3.3 - low)) * (1 - smooth(0, .34, u)) + (top - low) * .27 * smooth(.72, 1, u) ** 2;
+    put('skirt', sh(panel((u, v) => { const a = a0 - way * u, y0 = yTop(a), y = mix(y0, hem(u), v); let r = 0; for (let i = 0; i <= 7; i++) r = max(r, ring(F, a, max(3.7, mix(y0, y, i / 7)))); r += .022 + .02 * smooth(.9, 1, u) + ((c.flare ?? .1) * v + .035 * sin(u * 34) * smooth(.1, 1, v)); return [sin(a) * r, y, cos(a) * r]; }, { nu: 72, nv: 20, color: c.color, lining: c.lining, edge: c.edge, edgeW: .025, sides: 'uUV', thick: .02, bands: c.bands })));
+    const kr = ring(F, a0, top - .03) + .05, k = [sin(a0) * kr, top - .05, cos(a0) * kr]; put('knot', flip(K.simplify(K.surfaceNets((x, y, z) => ell(x, y, z, ...k, .085, .07, .065), { lo: k.map(v => v - .12), hi: k.map(v => v + .12), h: .018, color: () => rgb(c.color) }), { tol: .003 })), 'cloth', 'hips');
+    for (const [dx, len, w] of [[.1, .5, .07], [-.06, .4, .06]]) put('knot', sh(panel((u, v) => { const o = (1 - u * 2) * w * (.35 + v), y = k[1] - len * v, x = k[0] + dx * v + o, a = Math.atan2(x, k[2]), r = ring(F, a, max(3.7, y)) + .07 + .05 * v; return [sin(a) * r, y + .04 * abs(u * 2 - 1) * v, cos(a) * r]; }, { nu: 4, nv: 8, color: c.color, lining: c.lining, edge: c.edge, edgeW: .1, sides: 'V', thick: .018 })), 'cloth', 'hips');
+  },
   // tight layer over legs and hips
   tights: (B, c, put) => put('legs', cloth((x, y, z) => B.lower(x, y, z, .012), { lo: [-B.lim.hip, .3, -B.lim.k], hi: [B.lim.hip, 4.45, B.lim.f], h: .036, keep: (x, y) => min(y - .5, 4.36 - y), color: c.color, thick: 0, paint: c.band ? [[(x, y) => y, ...c.band]] : [] })),
   trousers: (B, c, put) => { const fl = c.loose ?? .05, bt = B.wear && B.wear.boots, to = c.to ?? (bt ? (bt.top ?? 1.7) - .25 : 1.0); put('legs', cloth((x, y, z) => B.lower(x, y, z, fl * smooth(to - .05, to + .55, y) * (1 - .75 * smooth(3.5, 4.1, y)) + .012) + .008 * sin(y * 24 + x * 9) * smooth(2.5, 2, y) * smooth(.06, .16, abs(x)), { lo: [-B.lim.hip - .1, .7, -B.lim.k - .05], hi: [B.lim.hip + .1, 4.5, B.lim.f + .05], keep: (x, y) => min(y - to, 4.4 - y), color: c.color, thick: 0 })); },
@@ -86,7 +139,7 @@ const WEAR = {
     const field = (x, y, z) => { const t = B.along(x, y, z), a = B.armF(x, y, z) - g - fl * smooth(1.0, sl, t) + .007 * sin(t * 30 + z * 8) * smooth(.6, .9, t) * smooth(1.4, 1.1, t); return uni(B.clothed(x, y, z) - g, a, .09); };
     const covered = B.wear && B.wear.collar, cut = (x, y, z) => { const t = B.along(x, y, z), arm = t > .2 && B.armF(x, y, z) < B.clothed(x, y, z), gap = mix(o0, o1, clamp((y - c.hem) / (5.75 - c.hem)) ** 1.3); return min(arm ? (sl - t) * 1.1 : y - c.hem, z > 0 && !arm ? (abs(x) - gap) * .9 : 1); };
     // neck hole. Below a collar it follows the wall of the collar and ends there, instead of climbing the neck inside it
-    const hole = (x, y, z) => covered ? hypot(x / 1.12, z + .08) - B.collar + .045 - .7 * clamp(y - 5.72, 0, .16) + 4 * max(0, 5.7 - y) : hypot(x, (z + .08) * .95) - B.collar + 4 * max(0, (z > 0 ? 5.62 : 5.71) - y), keep = (x, y, z) => min(cut(x, y, z), hole(x, y, z));
+    const hole = (x, y, z) => covered ? hypot(x / 1.12, z + .08) - B.collar + .045 - .7 * clamp(y - 5.72, 0, .16) + 4 * max(0, 5.7 - y) : min(5.82 - .5 * max(0, z) - y, hypot(x, (z + .08) * .95) - B.collar + .07 + 4 * max(0, (z > 0 ? 5.62 : 5.71) - y)), /* a level cut at the base of the neck: a border that runs along the neck would tear */ keep = (x, y, z) => min(cut(x, y, z), hole(x, y, z));
     const r = B.wr[0] + .35; put('jacket', cloth(field, { lo: [-r, 3.6, -B.lim.k - .1], hi: [r, 6.05, B.lim.f + .1], h: .036, keep, color: c.color, edge: c.edge, edgeW: .04, edgeBy: covered ? cut : keep, thick: .03, lining: c.lining, paint: c.sleeveBand ? [[(x, y, z) => B.along(x, y, z) - 5 * max(0, B.sh[0] + .15 - abs(x)), ...c.sleeveBand]] : [] }));
   },
   collar: (B, c, put) => { const h = c.height ?? .3, gap = c.gap ?? .5; put('collar', panel((u, v) => { const a = mix(gap, 2 * PI - gap, u), fr = (1 + cos(a)) / 2, r = B.collar + (c.spread ?? .1) * v * (1 - .3 * fr), x = sin(a) * r * 1.12, z = cos(a) * r - .08, y0 = 5.72 - .1 * fr, top = y0 + h * (.3 + .7 * sqrt(sin(PI * clamp(u, .002, .998)))); let y = y0; if (v < .01) while (y > 5.4 && B.clothed(x, y, z) > .02) y -= .02; return [x, mix(y, top, v), z]; }, { nu: 26, nv: 5, color: c.color, lining: c.lining, edge: c.edge, edgeW: .05, sides: 'uV', thick: .03 })); },
@@ -161,12 +214,19 @@ const WEAR = {
     put('pauldron', cloth(G, { lo: [0, 4.9, -.6], hi: [1.4, 6.1, .6], h: .026, keep, color: c.color, edge: c.edge, edgeW: .035, thick: .03 }), 'metal'); },
 };
 
+// a few drawn lines on a bare trunk, a little darker than the skin: collarbones and navel, chest and belly for the male base
+function bodyLines(B, P, put) {
+  const k = ring(B.torso, PI / 2, 5.1) / (B.female ? .43 : .6), dark = rgb(P.skin).map((v, i) => v * [.84, .74, .67][i]), fat = B.full.weight > 1.25, line = (pts, w) => put('bare', K.decal(B.upper, S2.stroke(pts.map(([x, y]) => [x * k, y]), w, t => sin(PI * min(1, .12 + t * .88)) ** .6), { lo: [-.7 * k, 4.3], hi: [.7 * k, 5.75], h: .011, at: (x, y) => ({ from: [x, y, 1.8], dir: [0, 0, -1] }), lift: .004, color: dark }), 'flat');
+  for (const s of [1, -1]) { line([[s * .05, 5.56], [s * .17, 5.6], [s * .33, 5.66]], .007); if (!B.female) { line([[s * .4, 5.12], [s * .27, 5.02], [s * .1, 5.03], [s * .03, 5.09]], .009); if (!fat) line([[s * .3, 4.62], [s * .24, 4.48], [s * .2, 4.42]], .007); } }
+  if (!B.female && !fat) line([[0, 4.98], [.004, 4.8], [0, 4.62]], .006); line([[-.02, 4.5], [0, 4.485], [.02, 4.5]], .008);
+}
+
 // slivers that culling leaves completely inside another garment
-function dropBuried(m, inside) {
+function dropBuried(m, inside, gone) { // gone: may vanish completely
   const n = m.pos.length / 3, up = Array.from({ length: n }, (_, i) => i), top = a => { while (up[a] !== a) a = up[a] = up[up[a]]; return a; }, all = [...m.idx, ...(m.shell || [])], out = new Set(), seen = new Set();
   for (let i = 0; i < all.length; i += 3) { up[top(all[i])] = top(all[i + 1]); up[top(all[i + 1])] = top(all[i + 2]); }
   for (const v of new Set(all)) { seen.add(top(v)); if (!inside(m.pos[3 * v], m.pos[3 * v + 1], m.pos[3 * v + 2])) out.add(top(v)); }
-  if (out.size === seen.size || !out.size) return m; const keep = f => { const r = []; for (let i = 0; i < f.length; i += 3) if (out.has(top(f[i]))) r.push(f[i], f[i + 1], f[i + 2]); return r; };
+  if (!out.size && gone) return { pos: [], nor: [], col: [], idx: [] }; if (out.size === seen.size || !out.size) return m; const keep = f => { const r = []; for (let i = 0; i < f.length; i += 3) if (out.has(top(f[i]))) r.push(f[i], f[i + 1], f[i + 2]); return r; };
   return { ...m, idx: keep(m.idx), ...(m.shell && { shell: keep(m.shell) }) };
 }
 
@@ -174,16 +234,23 @@ function figure(spec, { quality = 1, line = .0075, rig = true } = {}) {
   const q = quality, P = { ...spec }; if (P.frame != null) { if (!P.body) P.body = { base: P.frame >= .5 ? 'female' : 'male' }; console.log(`NOTE: "frame" was replaced by body: { base: 'male' | 'female', ... }. Using base '${BODY.resolve(P.body).base}'.`); delete P.frame; }
   const B = makeBody(P), parts = [], put = (name, mesh, kind = 'cloth', follow) => parts.push({ name, mesh, kind, follow }), skin = rgb(P.skin), hs = P.head ?? 1.06, up = [0, HEAD - .5 + .5 * hs, 0];
   B.handBox = pad => { const t = add(B.wr, B.hy, B.hs); return { lo: [0, 1, 2].map(i => min(B.wr[i], t[i]) - pad), hi: [0, 1, 2].map(i => max(B.wr[i], t[i]) + pad) }; };
-  checkSpec(P); const wear = P.wear, W0 = k => Object.entries(wear).filter(([n]) => n.replace(/\d$/, '') === k).map(v => v[1]);
+  P.wear = P.wear || {}; checkSpec(P); const wear = P.wear, W0 = k => Object.entries(wear).filter(([n]) => n.replace(/\d$/, '') === k).map(v => v[1]);
   const bare = P.legs === false; if (bare) { B.legF = () => 9; B.lower = (x, y, z, grow = 0) => B.core(x, y, z) - grow; } // other limbs take the place of the legs
   B.wear = wear; { const t = W0('trousers')[0]; B.under = t ? (t.loose ?? .05) + .025 : .015; B.hips = (x, y, z) => min(B.core(x, y, z), B.lower(x, y, z, 0)); } // hanging cloth clears trunk and thighs, and leaves room for trousers
   // a belt holds the cloth together: hanging pieces stay inside it, or they cover it from behind
   const belts = W0('belt'); B.cinch = ([x, y, z], under = 0) => { let r = hypot(x, z); const r0 = r, a = Math.atan2(x, z); for (const c of belts) { const e = (c.y ?? 4.42) + (c.tilt || 0) * x - (c.width ?? .055), q = smooth(e - .16, e - .01, y); if (q > 0) r = mix(r, min(r, ring(B.core, a, y) + max(.03, (c.over ?? .05) - .03) - under), q); } return [x * r / r0, y, z * r / r0]; };
   for (const [k, c] of Object.entries(wear)) WEAR[k.replace(/\d$/, '')](B, c, put);
+  // bare body: one closed skin over trunk, hips, legs and upper arms, wherever no top or no trousers are worn.
+  const noTop = !W0('top').length, full = W0('trousers').length || W0('tights').length, canvas = noTop || !(full || W0('skirt').length);
+  if (canvas) {
+    const y0 = bare ? 4.49 : full ? 4.1 : wear.boots ? max(.45, (wear.boots.top ?? 1.7) - .3) : .45, y1 = noTop ? 5.86 : 4.46, G = bare ? B.upper : (x, y, z) => uni(B.upper(x, y, z), B.lower(x, y, z, 0), .03);
+    const m = K.trim(K.surfaceNets(G, { lo: [noTop ? -B.el[0] - .25 : -B.lim.x, max(.3, y0 - .1), B.box.lo[2]], hi: [noTop ? B.el[0] + .25 : B.lim.x, y1 + .1, B.box.hi[2]], h: .028, color: () => skin }), (x, y, z) => { const t = B.onArm(x, y, z); return min(y1 - y, t > .25 ? .74 - t : y - y0); });
+    put('bare', K.simplify(m, { tol: .0035, sdf: G }), 'skin'); if (noTop && (P.bodyLines ?? Object.keys(wear).length > 0)) bodyLines(B, P, put); // without clothes it stays plain
+  }
   // visible skin only: neck, hands, forearms and whatever the wardrobe leaves open
   const neckTop = HEAD - .24, show = P.show || {};
-  put('neck', K.simplify(K.trim(K.surfaceNets(B.torso, { lo: [-B.lim.x, 5.3, -.5], hi: [B.lim.x, neckTop + .06, .5], h: .03, color: () => skin }), (x, y, z) => min(neckTop - y, y - (show.neck ?? 5.55))), { tol: .003, sdf: B.torso }), 'skin');
-  const sleeve = max(...W0('jacket').map(c => c.sleeve ?? 1.8), ...W0('top').map(c => c.sleeve || 0), 0), from = show.arm ?? (sleeve > 1.6 ? 1.25 : sleeve ? max(0, sleeve - .32) : -.2), gl = W0('gloves')[0], cover = gl && gl.fingers !== false && (gl.side || 'both');
+  put('neck', K.simplify(K.trim(K.surfaceNets(B.torso, { lo: [-B.lim.x, 5.3, -.5], hi: [B.lim.x, neckTop + .06, .5], h: .03, color: () => skin }), (x, y, z) => min(neckTop - y, y - (show.neck ?? (noTop ? 5.72 : 5.55)))), { tol: .003, sdf: B.torso }), 'skin');
+  const sleeve = max(...W0('jacket').map(c => c.sleeve ?? 1.8), ...W0('top').map(c => c.sleeve || 0), 0), from = show.arm ?? (sleeve > 1.6 ? 1.25 : noTop ? .6 : sleeve ? max(0, sleeve - .32) : -.2), gl = W0('gloves')[0], cover = gl && gl.fingers !== false && (gl.side || 'both');
   const legTo = W0('tights').length ? 9 : min(...W0('trousers').map(c => c.to ?? 1), 9); // bare legs wherever tights and trousers leave them open
   { const t = W0('trousers')[0], b = wear.boots, bt = b && (b.top ?? 1.7); if (b && t && t.to > bt - .05 && t.to < bt + 1) console.log(`NOTE: trousers.to ${t.to} ends above boots.top ${bt}, so a band of skin shows. Leave out "to" to tuck them into the boots.`); }
   // hips without legs: closed below, in the color of the first limb that grows there
@@ -192,7 +259,7 @@ function figure(spec, { quality = 1, line = .0075, rig = true } = {}) {
   lims.forEach((l, i) => { let q = l, fit; const s = [].concat(l.size ?? []), side = y => [ring(B.core, PI / 2, y), ring(B.core, 0, y), ring(B.core, PI, y)]; // 'body': the limb continues the trunk, at least as wide and deep as the hips it surrounds
     if (s[0] === 'body' && Array.isArray(l.points)) { const y0 = l.points[0][1], [w, f, k] = side(y0); if (!(w > .1)) throw new Error(`limbs[${i}]: size 'body' needs a first point between 3.8 and 4.6 high, 4.4 is the belt`); s[0] = [w + .03, (f + k) / 2 + .03]; q = { ...l, size: s }; fit = y => { if (y < 3.3) return null; const [a, b, c] = side(y); return a > .1 ? [a + .03, (b + c) / 2 + .03, (b - c) / 2] : null; }; }
     for (const g of LIMBS.limb(q, i, fit, quality)) { put('limb', g.mesh, g.metal ? 'metal' : 'cloth'); parts[parts.length - 1].limb = { g, t: g.t }; if (g.cups) { put('suckers', g.cups.mesh); Object.assign(parts[parts.length - 1], { limb: { g, t: g.cups.t }, plain: true }); } } });
-  if (!bare && !W0('tights').length && legTo > (wear.boots ? 1.2 : .5)) put('legs', K.simplify(K.trim(K.surfaceNets(B.lower, { lo: [-B.lim.hip, .3, -B.lim.k], hi: [B.lim.hip, 4.3, B.lim.f], h: .034, color: () => skin }), (x, y) => min(y - (wear.boots ? max(.45, (wear.boots.top ?? 1.7) - .3) : .45), min(legTo + .35, 4.2) - y)), { tol: .004, sdf: B.lower }), 'skin');
+  if (!bare && !(canvas && !full) && !W0('tights').length && legTo > (wear.boots ? 1.2 : .5)) put('legs', K.simplify(K.trim(K.surfaceNets(B.lower, { lo: [-B.lim.hip, .3, -B.lim.k], hi: [B.lim.hip, 4.3, B.lim.f], h: .034, color: () => skin }), (x, y) => min(y - (wear.boots ? max(.45, (wear.boots.top ?? 1.7) - .3) : .45), min(legTo + .35, 4.2) - y)), { tol: .004, sdf: B.lower }), 'skin');
   if (!bare && !wear.boots) { // bare feet, with leggings, trousers or bare legs
     const k = .72 * B.full.footSize, foot = makeFoot(), o = [B.an[0], 0, B.an[2] - .235 * k], t = 6 * PI / 180, F = (x, y, z) => { const X = x - o[0], Z = z - o[2]; return uni(B.legF(x, y, z), foot((X * cos(t) - Z * sin(t)) / k / .9, y / k, (X * sin(t) + Z * cos(t)) / k) * k * .9, .04); };
     put('feet', mirrored(K.simplify(K.trim(K.surfaceNets(F, { lo: [o[0] - .24, -.03, o[2] - .1], hi: [o[0] + .3, .66, o[2] + .8], h: .0125, color: () => skin }), (x, y) => .56 - y), { tol: .003, sdf: F })), 'skin'); }
@@ -202,14 +269,17 @@ function figure(spec, { quality = 1, line = .0075, rig = true } = {}) {
     if (list.length) put('hands', K.merge(list), 'skin'); }
   // layers: drop what lies well inside another garment. A margin near its border stays, so poses do not open holes
   const covers = parts.filter(p => p.mesh.cover).map(p => [p.name, p.mesh.cover]);
-  for (const p of parts) { const over = covers.filter(c => c[0] !== p.name && !/gloves|belt|strap|apron/.test(c[0])); if (/legs|top|sleeves|jacket|neck|hands|gloves|boots/.test(p.name)) p.mesh = K.cull(p.mesh, (x, y, z) => over.some(([, c]) => c.field(x, y, z) < -.034 && c.keep(x, y, z) > .16)); if (over.length) p.mesh = dropBuried(p.mesh, (x, y, z) => over.some(([, c]) => c.field(x, y, z) < 0 && c.keep(x, y, z) > 0)); }
+  for (const p of parts) { const over = covers.filter(c => c[0] !== p.name && !/gloves|belt|strap|apron/.test(c[0])); if (/legs|top|sleeves|jacket|neck|hands|gloves|boots|bare|bikini|briefs|suit|shorts/.test(p.name)) p.mesh = K.cull(p.mesh, (x, y, z) => over.some(([, c]) => c.close ? p.name === 'bare' && c.field(x, y, z) < -.012 && c.keep(x, y, z) > .07 : c.field(x, y, z) < -.034 && c.keep(x, y, z) > .16)); if (over.length) p.mesh = dropBuried(p.mesh, (x, y, z) => over.some(([, c]) => c.field(x, y, z) < 0 && c.keep(x, y, z) > 0), p.name === 'bare'); }
+  for (let i = parts.length - 1; i >= 0; i--) if (parts[i].name === 'bare' && !parts[i].mesh.idx.length) parts.splice(i, 1); // a full suit hides all of it
   // head and hair, built in head space and lifted
   const H = makeHead(P), dress = (x, y, z) => y > -.35 ? 9 : min(B.torso(x * hs, y * hs + up[1], z * hs) - (P.hairClear ?? .1), y < -1.9 ? B.core(abs(x), y * hs + up[1], z * hs) - .3 : 9), hr = P.hair && P.hair !== 'none' ? makeHair(P, H, dress, q) : null, hd = headMeshes(P, q, hr && hr.shadow);
   put('face', K.place(hd.face, hs, up), 'face'); put('rim', K.place(hd.rim, hs, up), 'flat2'); put('eyes', K.place(hd.flat, hs, up), 'flat');
   if (hr) { put('hair', K.place(hr.mesh, hs, up), 'hair'); if (hr.shine) put('shine', K.place(hr.shine, hs, up), 'hair2'); if (hr.ties) put('tie', K.place(hr.ties, hs, up), 'cloth', 'head'); }
   for (const a of P.add || []) { const [l, bone] = prop(a, B, hs, up); for (const [m, kind] of l) put('prop', m, kind, bone); }
   if (P.beard) put('beard', K.place(makeBeard(P, H, dress), hs, up), 'hair', 'head');
-  if (P.extra) P.extra({ B, P, K, put, cloth, panel, band, lathe, HEAD: up, headScale: hs });
+  // dress: a piece grown from the bare body. keep(x, y, z, arm) >= 0 says where it is; arm: 0 on trunk and legs, 1 elbow, 2 wrist. over: distance from the skin
+  const grow = (name, { over = .022, low = B.box.lo[1], high = B.box.hi[1], keep = () => 1, kind = 'cloth', follow = 'body', ...c }) => { const k = (x, y, z) => keep(x, y, z, B.onArm(x, y, z)); put(name, cloth(typeof over === 'function' ? (x, y, z) => B.close(x, y, z) - over(x, y, z) : tight(B.close, over), { lo: [B.box.lo[0], low, B.box.lo[2]], hi: [B.box.hi[0], high, B.box.hi[2]], ...c, keep: k }), kind, follow); };
+  if (P.extra) P.extra({ B, P, K, put, cloth, panel, band, lathe, dress: grow, print: (field, list, o = {}) => printed((n, m, k) => put(n, m, k, 'body'), o.name || 'print', field, list, o), HEAD: up, headScale: hs });
   for (const a of P.accessories || []) if (ACCESSORY[a.kind]) for (const [m, kind] of ACCESSORY[a.kind](a, H)) put('accessory', K.place(m, hs, up), kind);
   // contour: darker tone of each part's color; thin on hair, none around the nose
   const ink = c => c.map((v, i) => v * [.42, .32, .4][i]), fl = faceLine(line * .75), W = { face: (x, y, z) => fl(x / hs, (y - up[1]) / hs, z / hs), hair: line * .8, cloth: line, metal: line, skin: line * .8 };
@@ -218,7 +288,7 @@ function figure(spec, { quality = 1, line = .0075, rig = true } = {}) {
   { const names = bones.map(b => b.name), twice = names.find((n, i) => names.indexOf(n) !== i); if (twice) throw new Error(`limbs: two bones are called "${twice}". Give every entry its own name`); for (const g of grown) if (!names.includes(g.on)) throw new Error(`limbs: "on" of ${g.name} is "${g.on}", which is no bone. Bones: ${bones.filter(b => !b.finger).map(b => b.name).join(', ')}`); }
   for (const p of parts) { p.skin = weights(p, bones, rest, B); if (/hands|gloves/.test(p.name)) HANDS.addFingers(p.mesh, p.skin, bones, B.rigs); }
   for (const g of B.rigs) { if (pose[g.side] === 'relaxed') continue; for (const p of parts) if (/hands|gloves/.test(p.name)) p.mesh = g.bake(p.mesh, p.skin, bones, pose[g.side]); const posed = g.bones(pose[g.side]); bones = bones.map(b => posed.find(k => k.name === b.name) || b); }
-  const S = stretch(B); if (S) { const at = Object.fromEntries(bones.map(b => [b.name, b.head])); for (const p of parts) p.mesh = S.mesh(p.mesh, p.name === 'prop' && at[p.follow], /hands|gloves|jacket|sleeves/.test(p.name)); bones = bones.map(b => { const f = b.finger || /^hand\./.test(b.name); return { ...b, head: S.point(b.head, f), tail: S.point(b.tail, f) }; }); }
+  const S = stretch(B); if (S) { const at = Object.fromEntries(bones.map(b => [b.name, b.head])); for (const p of parts) p.mesh = S.mesh(p.mesh, p.name === 'prop' && at[p.follow], /hands|gloves|jacket|sleeves|bare|suit/.test(p.name) || p.follow === 'body'); bones = bones.map(b => { const f = b.finger || /^hand\./.test(b.name); return { ...b, head: S.point(b.head, f), tail: S.point(b.tail, f) }; }); }
   const out = [], groups = { skin: ['skin', 'face'], hair: ['hair', 'hair2'], cloth: ['cloth'], metal: ['metal'], drawn: ['flat'], rim: ['flat2'], glow: ['glow'] }, mat = { skin: { roughness: .8 }, hair: { roughness: .6 }, cloth: { roughness: .85 }, metal: { metallic: 1, roughness: .35 }, drawn: { unlit: true }, glow: { emissive: 1 }, rim: { unlit: true, doubleSided: true } };
   const skinOf = l => ({ joints: l.flatMap(p => p.skin.joints), weights: l.flatMap(p => p.skin.weights) }), dy = S ? S.extra : 0;
   if (dy) { const f = W.face; W.face = (x, y, z) => f(x, y - dy, z); }
@@ -241,7 +311,7 @@ function prop(a, B, hs, up) { // attach to a bone: returns [[mesh, kind], ...], 
 
 // ---------- readable errors: option names are taken from the code itself, so this list cannot go stale ----------
 const used = (f, v) => [...new Set([...String(f).matchAll(new RegExp('\\b' + v + '\\.(\\w+)', 'g'))].map(m => m[1]))].sort();
-const TOP = ['body', 'hands', 'meters', 'arm', 'head', 'hold', 'skin', 'hair', 'bangs', 'tie', 'tail', 'bun', 'tieColor', 'hairLength', 'hairColor', 'hairTip', 'hairClear', 'locks', 'tuck', 'beard', 'beardColor', 'age', 'shine', 'shineY', 'shineAmount', 'iris', 'eyes', 'mouth', 'lash', 'lashes', 'blush', 'ears', 'face', 'wear', 'legs', 'hipColor', 'limbs', 'poses', 'show', 'accessories', 'add', 'extra', 'name'];
+const TOP = ['body', 'hands', 'meters', 'arm', 'head', 'hold', 'skin', 'hair', 'bangs', 'tie', 'tail', 'bun', 'tieColor', 'hairLength', 'hairColor', 'hairTip', 'hairClear', 'locks', 'tuck', 'beard', 'beardColor', 'age', 'shine', 'shineY', 'shineAmount', 'iris', 'eyes', 'mouth', 'lash', 'lashes', 'blush', 'ears', 'face', 'wear', 'legs', 'hipColor', 'limbs', 'poses', 'bodyLines', 'show', 'accessories', 'add', 'extra', 'name'];
 const FACE = ['cheek', 'nose', 'eyeX', 'eyeY', 'eyeW', 'eyeH', 'tilt', 'browY', 'browTilt', 'brow', 'mouthY', 'mouthW', 'chin', 'taper', 'point', 'lashUp'];
 function checkSpec(P) {
   const no = (list, allowed, what) => { for (const k of list) if (!allowed.includes(k)) throw new Error(`${what}: "${k}" does not exist. Available: ${allowed.join(', ')}`); };
@@ -249,10 +319,13 @@ function checkSpec(P) {
   for (const k of ['skin', 'hairColor', 'iris']) if (!/^#[0-9a-f]{6}$/i.test(P[k] || '')) throw new Error(`${k} must be a color like "#aabbcc", got ${P[k]}`);
   no(Object.keys(P.wear).map(k => k.replace(/\d$/, '')), Object.keys(WEAR), 'wear');
   for (const [k, c] of Object.entries(P.wear)) { no(Object.keys(c), used(WEAR[k.replace(/\d$/, '')], 'c'), 'wear.' + k); if (!c.color) throw new Error(`wear.${k} needs a color`); }
-  if (!Object.keys(P.wear).some(k => /^top/.test(k))) throw new Error('wear needs a "top": it covers the torso even below a jacket');
+  const has = q => Object.keys(P.wear).some(k => q.test(k)), type = (P.body || {}).type;
+  if (P.bodyLines != null && typeof P.bodyLines !== 'boolean') throw new Error('bodyLines is true or false');
+  if (/^(teen|child)$/.test(type)) { // young people are always dressed, there is no bare body for them
+    if (!has(/^top/) || !(has(/^(tights|trousers|skirt|shorts)/) || P.legs === false)) throw new Error(`body type "${type}" always wears a top and trousers, tights, shorts or a skirt. The bare body is for adult types only`);
+    if (has(/^(bikini|briefs|suit|sarong)/)) throw new Error(`bikini, briefs, suit and sarong are for adult types. For "${type}" use top and shorts`); }
   if (P.legs != null && typeof P.legs !== 'boolean') throw new Error('legs is true or false. Other limbs go into "limbs"');
-  if (P.legs === false) { const w = Object.keys(P.wear).filter(k => /^(tights|trousers|boots)/.test(k)); if (w.length) throw new Error(`legs: false, so nobody can wear ${w.join(', ')}. Leave them out`); }
-  else if (!Object.keys(P.wear).some(k => /^(tights|trousers|skirt)/.test(k))) throw new Error('wear needs tights, trousers or a skirt. For a body without legs (tail, tentacles, ghost): legs: false and "limbs", see human/hybrids.md');
+  if (P.legs === false) { const w = Object.keys(P.wear).filter(k => /^(tights|trousers|boots|briefs|shorts|suit|sarong)/.test(k)); if (w.length) throw new Error(`legs: false, so nobody can wear ${w.join(', ')}. Leave them out`); }
 }
 
 const ACCESSORY = {
@@ -271,17 +344,17 @@ function skeleton(B) {
 function weights(p, bones, rest, B) { // fingers come later: only the bones of `rest` compete here
   const n = p.mesh.pos.length / 3, at = k => bones.findIndex(b => b.name === k), rigid = k => ({ joints: Array.from({ length: n * 4 }, (_, i) => i % 4 ? 0 : typeof k === 'function' ? at(k(3 * (i / 4))) : at(k)), weights: Array.from({ length: n * 4 }, (_, i) => i % 4 ? 0 : 1) });
   if (p.limb) return LIMBS.skin(p.limb.g, bones, p.limb.t);
-  if (p.follow) { if (at(p.follow) < 0) throw new Error(`no bone "${p.follow}". Bones: ${bones.map(b => b.name).join(', ')}`); return rigid(p.follow); }
+  if (p.follow && p.follow !== 'body') { if (at(p.follow) < 0) throw new Error(`no bone "${p.follow}". Bones: ${bones.map(b => b.name).join(', ')}`); return rigid(p.follow); }
   if (/face|rim|eyes|hair|shine|accessory/.test(p.name)) return rigid('head');
   if (/bow|brooch|gem|collar|clasp/.test(p.name)) return rigid('chest'); if (/belt|buckle|pouch/.test(p.name)) return rigid('hips'); if (p.name === 'pauldron') return rigid('upperarm.L');
   if (p.name === 'soles') return rigid(i => p.mesh.pos[i] > 0 ? 'foot.L' : 'foot.R');
-  const arms = /jacket|sleeves|hands|gloves/.test(p.name), legs = /legs|feet|boots|skirt|tails|apron|cape/.test(p.name);
+  const whole = p.follow === 'body' || /^(bare|suit)$/.test(p.name), arms = whole || /jacket|sleeves|hands|gloves|bikini/.test(p.name), legs = whole || /legs|feet|boots|skirt|tails|apron|cape|briefs|shorts/.test(p.name);
   return K.autoWeights(p.mesh, rest, { power: 5, mask: (b, x, y, z) => {
     const e = /skirt|tails|apron|cape/.test(p.name) ? .28 : .05, s = b.name.endsWith('.L') ? smooth(-e, e, x) : b.name.endsWith('.R') ? smooth(e, -e, x) : 1; // hanging cloth blends softly between the legs
-    if (/upperarm|forearm|hand/.test(b.name)) return arms ? s * smooth(B.sh[0] * .55, B.sh[0] * .95, abs(x)) * (/jacket|sleeves/.test(p.name) ? smooth(-.12, .03, B.torso(x, y, z) - B.armF(x, y, z)) : 1) : 0;
+    if (/upperarm|forearm|hand/.test(b.name)) return arms ? s * smooth(B.sh[0] * .55, B.sh[0] * .95, abs(x)) * (whole || /jacket|sleeves|bikini/.test(p.name) ? smooth(-.12, .03, B.torso(x, y, z) - B.armF(x, y, z)) : 1) : 0;
     if (/thigh|shin|foot/.test(b.name)) return legs ? s * (/skirt|tails|apron|cape/.test(p.name) ? b.name.startsWith('shin') ? 0 : p.name === 'apron' ? .9 : .55 : 1) : 0;
     if (b.name === 'head') return p.name === 'neck' ? smooth(6.0, 6.2, y) : 0;
     if (/hands|gloves/.test(p.name)) return 0;
     return arms && B.along(x, y, z) > .5 && B.armF(x, y, z) < B.torso(x, y, z) ? 0 : 1; } });
 }
-module.exports = { figure, makeBody, WEAR, ACCESSORY, cloth, panel, band, lathe, ITEMS, options: k => used(WEAR[k], 'c'), TOP, FACE };
+module.exports = { figure, makeBody, printed, SPOTS, WEAR, ACCESSORY, cloth, panel, band, lathe, ITEMS, options: k => used(WEAR[k], 'c'), TOP, FACE };
