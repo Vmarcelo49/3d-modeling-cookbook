@@ -1,7 +1,7 @@
 /* Toy avatar: big smooth head, drawn face, slab hair, tiny body. Parts are swappable options, characters are data (cast.js).
  * Unit: 1 = head height, chin to crown. +y up, +z front, feet on y = 0, the character's left is +x. */
 const K = require('../../scripts/sdfkit.js');
-const { solid: solidOf, moved } = require('../parts.js'), ITEMS = require('./items.js');
+const { solid: solidOf, moved } = require('../parts.js'), ITEMS = require('./items.js'), MOVES = require('../moves.js');
 const { clamp, mix, smooth, add, norm, cross, ell, cap, uni, sub, int, loft, tube, S2, decal, paint, outline, rgb, lerp3 } = K;
 const { abs, hypot, sin, cos, sqrt, PI, max, min } = Math;
 const INK = [.09, .07, .09], WHITE = [1, 1, 1];
@@ -103,7 +103,7 @@ const WINDOWS = { // opening for the face, seen from the front
   frame: S2.poly([[-.33, -.8], [-.4, -.4], [-.43, -.12], [-.4, .12], [-.25, .27], [0, .315], [.25, .27], [.4, .12], [.43, -.12], [.4, -.4], [.33, -.8]], { smooth: true }),
   bald: S2.poly(mirror([[-.7, -.8], [-.7, .02], [-.44, .02], [-.42, .1], [-.42, .9]])),
 };
-const HATTED = P => (P.add || []).some(a => /hat|^cap|beanie/.test(a.item || ''));
+const HATTED = P => (P.add || []).some(a => a.hat || /hat/.test(a.item || ''));
 const HAIRS = {
   // each returns { sdf, window, z: how far back the opening reaches, extra: separate pieces }
   bowl: P => ({ window: 'bangs', th: .06, nape: -.24, ears: false, z: -.06, slant: .5 }),
@@ -244,7 +244,7 @@ function avatar(P, { quality: q = 1, line = .0085, rig = false } = {}) {
   for (const a of P.add || []) { const it = a.item && ITEMS[a.item]; if (a.item && !it) throw new Error(`add: item "${a.item}" unknown. Available: ${Object.keys(ITEMS).join(', ')}. Or build it from shapes with "parts"`);
     const on = a.on || (it && it.on), O2 = { head: [0, 1.6, 0], chest: [0, .85, 0], hips: [0, .5, 0], carry: add([0, 0, 0], lerp3(B.hands[0], B.hands[1], .5)), 'hand.L': B.hands[0], 'hand.R': B.hands[1] }; if (!O2[on]) throw new Error(`add: "on" must be ${Object.keys(O2).join(', ')}, got "${on}"`);
     if (on === 'carry' && P.pose !== 'carry') throw new Error("add: an object on 'carry' needs pose: 'carry'"); const o = on === 'carry' ? add(O2.carry, [0, .02, .05]) : O2[on], bone = on === 'carry' ? 'chest' : on;
-    for (const [m, kind] of solidOf({ ...a, on: undefined }, ITEMS)) { const e = ['@' + bone, moved(m, v => v, o)]; (kind === 'glow' ? glow : kind === 'flat' ? flat : solid).push(e); } }
+    const { hat, ...thing } = a; for (const [m, kind] of solidOf({ ...thing, on: undefined }, ITEMS)) { const e = ['@' + bone, moved(m, v => v, o)]; (kind === 'glow' ? glow : kind === 'flat' ? flat : solid).push(e); } }
   const join = l => K.merge(l.map(v => v[1])), parts = [];
   parts.push({ name: 'solid', mesh: join(solid), material: { roughness: .75 } }, { name: 'drawn', mesh: join(flat), material: { unlit: true } });
   if (line) parts.push({ name: 'outline', mesh: K.merge(solid.map(v => outline(v[1], line, LINE))), material: { unlit: true } });
@@ -266,11 +266,13 @@ function avatar(P, { quality: q = 1, line = .0085, rig = false } = {}) {
     for (const p of parts) p.skin = p.name === 'drawn' ? f : p.name === 'glow' ? all(glow) : a;
     bones = bones.map(b => ({ ...b, head: b.head.map(v => v * s), tail: b.tail.map(v => v * s) }));
   }
-  delete parts.arms; const out = parts.map(p => ({ ...p, mesh: K.place(p.mesh, s, O) })); out.bones = bones; return out;
+  delete parts.arms; const out = parts.map(p => ({ ...p, mesh: K.place(p.mesh, s, O) })); out.bones = bones;
+  if (rig) out.clips = MOVES.moveClips(bones, P.moves, { sway: 1.1, held: /^hold/.test(P.pose) ? P.pose === 'hold.L' ? 'L' : 'R' : '', still: P.pose === 'carry' }, MOVES.shapeOf(bones, out.filter(p => p.name === 'solid')));
+  return out;
 }
 // option names, so a typing mistake is reported instead of ignored
 const OPTIONS = { size: 0, width: 0, head: HEADS, skin: 0, ears: 0, noseBump: 0, noseY: 0, face: 0, eyes: EYES, iris: 0, wink: 0, brows: { ...BROWS, none: 0 }, nose: { ...NOSES, none: 0 }, mouth: MOUTHS, blush: 0, freckles: 0, beard: { goatee: 0, full: 0 }, hair: { ...HAIRS, none: 0 }, hairColor: 0, hairTip: 0, tipRange: 0, window: WINDOWS, bunsAt: { low: 0, high: 0 }, shine: 0, accent: 0, clip: 0, glasses: { round: 0, big: 0 }, glassesColor: 0, earrings: 0,
-  top: 0, rib: 0, stripes: 0, stripeStep: 0, dots: 0, sleeve: 0, collar: 0, buttons: 0, placket: 0, emblem: 0, pocket: 0, dress: 0, flare: 0, legs: { pants: 0, shorts: 0, skirt: 0, bare: 0 }, legFlare: 0, cuff: 0, bottom: 0, bottomStripe: 0, socks: 0, shoes: 0, sole: 0, boots: 0, apron: 0, pose: 0, add: 0, name: 0 };
+  top: 0, rib: 0, stripes: 0, stripeStep: 0, dots: 0, sleeve: 0, collar: 0, buttons: 0, placket: 0, emblem: 0, pocket: 0, dress: 0, flare: 0, legs: { pants: 0, shorts: 0, skirt: 0, bare: 0 }, legFlare: 0, cuff: 0, bottom: 0, bottomStripe: 0, socks: 0, shoes: 0, sole: 0, boots: 0, apron: 0, pose: 0, moves: 0, add: 0, name: 0 };
 const POSES = ['carry', 'hold', 'hold.R', 'hold.L'];
 function check(P) {
   for (const k of Object.keys(P)) { if (!(k in OPTIONS)) throw new Error(`option "${k}" does not exist. Available: ${Object.keys(OPTIONS).join(', ')}`); const o = OPTIONS[k]; if (o && typeof P[k] === 'string' && !(P[k] in o)) throw new Error(`${k}: "${P[k]}" unknown. Available: ${Object.keys(o).join(', ')}`); }

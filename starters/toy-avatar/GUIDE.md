@@ -31,17 +31,13 @@ A misspelled option stops the build and lists the valid names. `--help` lists al
 | final height | `meters: 1.2`, soles to top of the head; hair and hat come on top (a chef hat adds .3). The same value for all grown-ups of a game, child about .95. A house or car for them: `person: 1.2` in its file (`../../core/scale.md`) |
 | build | `size` (.85 child: smaller, with `meters` given that value wins), `width` (.9-1.2), `face: { eyeY, eyeX, eyeS, browY, noseY, mouthY, mouthS }` for small shifts (eyeY -.03, eyeS 1) |
 | `pose` | `'carry'` both hands in front, `'hold'` right hand raised, `'hold.L'`; leave out for relaxed arms |
+| `moves` | how the figure walks, runs, attacks: `{ weight: .7, walk: { bounce: 1.8 } }`, see `../../human/movement.md`; with `pose: 'carry'` the arms keep holding |
 
 ## Objects: `add`
-Ready ones: `{ item: 'chef-hat', colors: ['#fff'] }`, also with `on`, `at`, `turn`, `scale`.
-- Head: `chef-hat cap beanie straw-hat witch-hat crown headband animal-ears bunny-ears`
-- Both hands, needs `pose: 'carry'`: `loaf basket box cake plush`
-- One hand, needs `pose: 'hold'`: `balloon flower wand sword spoon net`
-- Body: `backpack scarf bow cape`
-
-**Own ones:** `{ on, at, turn, scale, parts: [ { shape, size, at, turn, color }, ... ] }` with `on` = `head`, `chest`, `hips`, `hand.L`, `hand.R` or `carry` (between both hands).
+Build them from simple shapes: `{ on, at, turn, scale, parts: [ { shape, size, at, turn, color }, ... ] }` with `on` = `head`, `chest`, `hips`, `hand.L`, `hand.R` or `carry` (between both hands).
 Shapes: `box` [w, h, d] + `round`; `ball` [w, h, d]; `cylinder`, `cone` [diameter, height]; `ring` [diameter, thickness]; `lathe` with `points` [[radius, y], ...]; `tube` with `points` [[x, y, z], ...] and `size` [thickness, at the end]. `glow: true` lights up.
-`items.js` shows every ready object as such a list: copy the nearest and change it. Sizes in head heights: head surface .47 to the sides, crown +.5, hair .55; body .16 deep, .18 half wide.
+Both hands: `on: 'carry'` with `pose: 'carry'`. One hand: `on: 'hand.R'` with `pose: 'hold'`. **A hat needs `hat: true`**, then buns and ponytail move below it; it starts at about [0, .24, -.03] with radius .5.
+Four worked examples in `items.js`, one for each way to attach something: `straw-hat`, `basket` (both hands), `net` (one hand), `backpack` (straps). Use them as `{ item: 'basket', colors: ['#..'] }` or copy the nearest into `parts` and change it. Sizes in head heights: head surface .47 to the sides, crown +.5, hair .55; body .16 deep, .18 half wide.
 Added objects follow their bone automatically, so nothing needs weights.
 
 ## Limits

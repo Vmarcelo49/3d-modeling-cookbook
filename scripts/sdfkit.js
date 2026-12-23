@@ -456,7 +456,8 @@
   // ---------- GLB export ----------
   /* toGLB([{name, mesh, material:{color,roughness,metallic,doubleSided,unlit}, skin:{joints,weights}}], {bones, scale, clips}) -> Uint8Array
    * Vertex colors are taken as sRGB 0..1 and stored linear, as glTF requires. scale converts your units to meters.
-   * clips: [{name, tracks: [{bone, times: [seconds], values: [x, y, z, w, ...]}]}] bone turns, relative to the parent. All bones rest unturned. */
+   * clips: [{name, tracks: [{bone, times: [seconds], values: [x, y, z, w, ...]}]}] bone turns, relative to the parent. All bones rest unturned.
+   * A track with path: 'move' holds [x, y, z, ...] instead: how far the bone is moved from its rest place, in your units. clip.extras is stored with the clip. */
   function toGLB(parts, { bones, scale = 1, clips = [] } = {}) {
     const views = [], acc = [], chunks = []; let size = 0;
     const put = (arr, type, comp, target, mm) => {
@@ -496,7 +497,7 @@
     }
     if (bones && clips.length) { // equal time lists and equal values are stored once: pose libraries repeat a lot
       const seen = new Map(), once = (a, type) => { const k = type + a.map(v => v.toFixed(5)).join(); if (!seen.has(k)) seen.set(k, put(new Float32Array(a), type, 5126, 0, type === 'SCALAR' ? { min: [min(...a)], max: [max(...a)] } : {})); return seen.get(k); };
-      g.animations = clips.map(c => { const an = { name: c.name, samplers: [], channels: [] }; for (const t of c.tracks) { const node = bones.findIndex(b => b.name === t.bone); if (node < 0) throw new Error('clip ' + c.name + ': unknown bone ' + t.bone); an.channels.push({ sampler: an.samplers.length, target: { node, path: 'rotation' } }); an.samplers.push({ input: once(t.times, 'SCALAR'), output: once(t.values, 'VEC4'), interpolation: 'LINEAR' }); } return an; });
+      g.animations = clips.map(c => { const an = { name: c.name, samplers: [], channels: [], ...(c.extras && { extras: { ...c.extras, ...Object.fromEntries(['speed', 'soft'].filter(k => c.extras[k]).map(k => [k, +(c.extras[k] * scale).toFixed(3)])) } }) }; for (const t of c.tracks) { const node = bones.findIndex(b => b.name === t.bone); if (node < 0) throw new Error('clip ' + c.name + ': unknown bone ' + t.bone); an.channels.push({ sampler: an.samplers.length, target: { node, path: t.path === 'move' ? 'translation' : 'rotation' } }); an.samplers.push({ input: once(t.times, 'SCALAR'), output: t.path === 'move' ? once(t.values.map((v, i) => g.nodes[node].translation[i % 3] + v * scale), 'VEC3') : once(t.values, 'VEC4'), interpolation: 'LINEAR' }); } return an; });
     }
     g.accessors = acc; g.bufferViews = views; g.buffers = [{ byteLength: size }];
     let j = new TextEncoder().encode(JSON.stringify(g)); const jp = (4 - j.length % 4) % 4;

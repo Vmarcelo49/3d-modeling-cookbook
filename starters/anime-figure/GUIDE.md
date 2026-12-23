@@ -29,7 +29,7 @@ Values that still read when the whole figure is seen small. Combine and adjust t
 | Request | Options |
 |---|---|
 | final height | `meters: 1.6` woman, 1.75 man, 1.5 teenager, 1.2 child: soles to top of the head without hair. Doors are 2.15 high, more in `../../core/scale.md` |
-| tool, weapon, staff in the hand | **both** `hold: 'R'` (only closes the hand) **and** the object: `add: [{ item: 'sword' }]`. Own objects: handle .06-.08 thick, heads .3-.5 large, or they vanish |
+| tool, weapon, staff in the hand | **both** `hold: 'R'` (only closes the hand) **and** the object: `add: [{ on: 'hand.R', parts: [...] }]`. Handle .06-.08 thick, heads .3-.5 large, or they vanish |
 | big glove, work glove | `gloves: { side: 'L', size: .06, cuff: .08, from: 1.35, edge }`. Keep the fingers; `fingers: false` cuts them off |
 | gauntlet, bracer | `gloves: { fingers: false, from: 1.3 }` |
 | sturdy boots / elegant boots | `loose: .07, heel: .05, top: 1.5, straps: [.6, 1.1]` / `loose: .02, heel: .13, top: 1.9` |
@@ -44,16 +44,16 @@ Values that still read when the whole figure is seen small. Combine and adjust t
 | hair combed back, bald | `bangs: 'none'`; `hair: 'none'` |
 | hair behind the ear | `tuck: 'L'`, `'R'` or `'both'` with `long` or `bob`: shows the ear, frees the profile, good place for a clip or earring |
 | small or strong chin | `face: { chin: .4 }` soft and set back; `1.6` strong, with `taper: 2.5` for a sturdy man |
-| hat, glasses, animal ears, bag, weapon | `add` with a ready `item`, see below |
+| hat, glasses, animal ears, bag, weapon | `add` with simple shapes; places are listed under "Objects" |
 | swimmer, surfer, beach | `bikini` + `briefs` + `sarong`, or `suit`; `shorts` with `print` and nothing above. Scene: `../effects/GUIDE.md`, stage `beach` |
 | shirtless fighter, sumo, merman | leave out `top`; add belt, wraps, strap, necklace, or the chest stays empty |
 | superhero, diver, dancer | `suit` with `sleeve: 1.8, leg: .7, neck: 6, stripe`, then belt, boots, gloves, cape |
-| archer | `longbow` + `hold: 'L'` + `quiver`, one long glove |
+| archer | `{ item: 'longbow' }` + `hold: 'L'`, a quiver on the back, one long glove |
 | scarf, bandana at the neck | `scarf` in a color that differs from the garment below |
 | glowing thing | a part with `glow: true` |
 | points forward, raises the staff, arms on the hips | `poses: { command: { L: 'staff', R: { arm: 'forward', hand: 'point' } } }`: a clip, see below |
 | tail, tentacles, animal legs, wheel instead of legs | `legs: false` and `limbs`: `../../human/hybrids.md`. Everything else in this guide stays valid |
-| tail or antennae besides legs | `limbs` alone (with bones), or the simpler items `tail`, `thin-tail` |
+| tail or antennae besides legs | `limbs` alone (with bones), or a stiff `tube` on `hips` in `add` |
 
 ## Body: `body`
 Two bases, `male` and `female`, and sliders as in a character editor: `body: { base: 'female', type: 'athletic', hips: 1.1, bust: .8 }`.
@@ -77,6 +77,10 @@ The mesh is built with the arms at the side, as a game needs it. A requested ges
 `poses: { command: { L: 'staff', R: { arm: 'forward', hand: 'point' }, head: [0, -15, 0] } }` makes `pose|command`.
 Arms `L`, `R`: `forward up side staff hip chest raise down`, a point `[x, y, z]` for the wrist, or `{ arm, hand }`. What the hand holds stays upright. Other bones take degrees around x, y, z.
 
+## Movements: `moves`
+Stand, walk, run, jump, attack, hurt, death are in the file as clips (`move|walk` ...), made for this body. Decide how this person moves:
+`moves: { weight: 1.3, posture: -.5, walk: { arms: .6 } }`: `weight` (heavy, light), `posture` (-1 bent, 1 proud), `speed`, `stride`, `width`, `arms`, `sway`, `bounce`; 1 = normal. Examples and use in the game: `../../human/movement.md`.
+
 ## Heights and positions (in head heights)
 Crown 7, head center 6.5, chin 6, neck 5.9, shoulder 5.6, chest 5.1, waist 4.5, hips 3.9, crotch 3.5, knee 2, ankle .4. Along the arm: 0 shoulder, 1 elbow, 2 wrist. The character's left is +x, front is +z.
 
@@ -92,7 +96,7 @@ All need `color`, none is required. Lengths `hem`, `top`, `y`, `to` are heights 
 | `suit` | one piece, close to the skin: swimsuit, leotard, wetsuit, hero or space suit. `sleeve` (none; .5, 1.8), `leg` (none = cut like briefs; 2.6 above the knee, .7 long), `neck` (5.45; 6 closed), `back`, `edge`, `stripe` (color of the sides) |
 | `shorts` | wide, with room at the hem: `to` (2.72; 3.1 short, 2.1 below the knee), `loose` (.1), `waist`, `hem`, `cord` colors, `print: ['#..', '#..']` flowers all around, or `print: { kind: 'flower', colors, leaves }`, `kind` also `dot`, `star` |
 | `sarong` | cloth knotted at the hip, open over one thigh: `hem` (2.12), `side` (`'L'`), `flare`, `edge`, `lining`, `bands` |
-| `skirt` | `hem` (needed), `flare` (.3), `pleats` (0; 14-20), `point` (zigzag hem), `open` (.4 = open front, a coat skirt), `tail` (longer back), `lining`, `edge`, `bands: [[from, to, color]]` |
+| `skirt` | `hem` (2.2, at the knee; .5 = floor), `flare` (.3), `pleats` (0; 14-20), `point` (zigzag hem), `open` (.4 = open front, a coat skirt), `tail` (longer back), `lining`, `edge`, `bands: [[from, to, color]]` |
 | `jacket` | `hem` (needed; 4.7 cropped, 4.0 hip), `open: [hem, collar]` half gap (.1, .3), `sleeve` (1.8), `flare`, `loose` (.055), `sleeveBand: [from, to, color]`, `lining`, `edge` |
 | `collar` | `height` (.3), `gap` (.5), `spread`, `lining`, `edge` |
 | `apron` | `hem` (2.6), `width` (1.15; 1.8 wraps the sides), `bib` (true), `bibWidth` (.25), `tie` color, `pockets: [[side -1..1, height 0..1]]`, `over` (.09; raise above a jacket or skirt) |
@@ -112,11 +116,7 @@ Character options besides the template: `shineAmount` (0-1 strength of the hair 
 `face` defaults: `cheek` 1, `taper` 2, `point` .66, `nose` 1, `eyeX` .165, `eyeY` -.1, `eyeW` 1, `eyeH` 1, `tilt` 0 (degrees), `browY` .108 (above the eye center), `brow` 1 (thickness), `browTilt` 0 (+ stern, - worried, up to .02), `mouthY` -.33, `mouthW` 1, `chin` 1 (forward in profile, .4 to 1.6). Leave positions alone; change sizes by 10-25%.
 
 ## Objects: `add`
-**Ready ones first:** `{ item: 'sword' }`, optionally with `colors: [...]`, `on`, `at`, `turn`, `scale`.
-Held: `hammer axe sword spear staff lantern-staff lantern wand book shield longbow` (bow and arrow; use `hold: 'L'` and `quiver`; the garment `bow` is a ribbon). Head: `straw-hat witch-hat cap crown halo glasses goggles headphones horns animal-ears`. Body: `backpack satchel quiver tail thin-tail`.
-`items.js` lists each as simple shapes with its default colors. For anything else copy the nearest one into `parts` and change it, for example a two-headed axe or a feathered hat.
-
-**Own ones:** `{ on, at, turn, scale, upright, parts: [ { shape, size, at, turn, color, metal, glow, flat }, ... ] }`. Parts are placed in the object's own axes, then the whole object moves. A single shape needs no `parts`.
+Build them from simple shapes: `{ on, at, turn, scale, upright, parts: [ { shape, size, at, turn, color, metal, glow, flat }, ... ] }`. Parts are placed in the object's own axes, then the whole object moves. A single shape needs no `parts`.
 
 | Shape | Needs | Good for |
 |---|---|---|
@@ -130,6 +130,9 @@ Held: `hammer axe sword spear staff lantern-staff lantern wand book shield longb
 `on` is the bone it follows: `head`, `neck`, `chest`, `spine`, `hips` (origin in the middle of that part, +y up, +z front, +x the character's left), or `hand`, `forearm`, `upperarm`, `thigh`, `shin`, `foot` with `.L` / `.R` (origin at the joint, same axes).
 Colors that glow: `glow: true` (exported as emissive; the engine's bloom does the rest). `flat: true` is unlit without glow. `mirror: true` doubles an object on head or trunk.
 Sizes to keep in mind: head surface x ±.37, front z +.35, back -.42, top +.5, hair adds about .1. Chest front z about +.27, back -.27. Each piece must sink about .02 into its neighbor.
+
+**Where things sit** (`at`, `turn` for `on`): hat `head` [0, .36, -.04], inner radius .48. Ears, horns `head` [±.27, .47, 0], leaning out 16-28 degrees. Lens frames `head` [±.165, -.1, .405], turned ±12. Backpack `chest` [0, -.12, -.38] for a depth of .3. Quiver `chest` [-.08, -.02, -.35], `turn: [0, 0, -28]`. Side bag `hips` [.6, -.12, -.02], `turn: [0, 80, 0]`. Shield `forearm.L` [.46, -.31, .04], `turn: [0, 0, -54]`, with a peg behind it that reaches the arm: `cylinder` [.12, .22] at [0, -.1, 0]. Tail `hips` from [0, -.02, -.2].
+Four worked examples in `items.js`, one for each way an object meets the body: `longbow` (grip in the fist), `lantern` (groups and glow), `straw-hat`, `glasses`. Use them as `{ item: 'lantern', colors: ['#..'] }` or copy the nearest into `parts` and change it.
 
 **Long handles** are gripped near the middle: center of the shaft at y 0 to .6. With the shaft only above the fist, a staff or trident stands far above the head.
 

@@ -16,6 +16,7 @@ All builders share one kit (`../scripts/sdfkit.js`), unit, axes and bone names, 
 | `hands.js` | hand shape, finger bones, 16 poses, clips | - | `../human/hands.md` section 7 |
 | `limbs.js` | tentacles, tails, animal legs: tubes with their own bones, instead of legs or added | - | `../human/hybrids.md` |
 | `poses.js` | arm and body poses as clips | - | `../human/hybrids.md` section 3 |
+| `moves.js` | walk, run, jump, attack ... for any person, as clips with settings | - | `../human/movement.md` |
 | `parts.js` | simple shapes for added objects | - | the builder's guide, `add` |
 | `cookbook.mjs` | short runnable recipes: limb, garment, skirt, ponytail, eyes, strap; and the mistakes that cost the most time | - | the file itself |
 | `anime-bust/` | one web page with a character editor | - | below |
@@ -51,7 +52,7 @@ Bones per limb, weights and the idle clip `limbs|sway` are included. Shapes for 
 Known limits: a limb is a round tube with a smooth surface (scales, fur, hooves with a cleft need `extra`); no walking or swimming loop; only `anime-figure` has `legs: false`.
 
 ## human-figure
-Neutral realistic body with clothes painted on, skeleton and hand clips. Good for body studies, as a base for own garments and for testing sliders.
+Neutral realistic body with clothes painted on, skeleton, hand clips and movements (`--moves`). Good for body studies, as a base for own garments and for testing sliders.
 ```
 node human-figure/build.mjs out.glb                                                      # male, average, 7.5 heads
 node human-figure/build.mjs out.glb --base female --type athletic --hips 1.1 --hair long
@@ -64,7 +65,7 @@ Known limits: 120k-200k triangles at normal quality, about 90k with `--quality .
 hair is one simple recipe; a `child` gets child proportions but still a rather grown-up face; even triangles, no animation loops. Toes have no bones.
 
 ## anime-figure
-Inset eyes, lock hair, layered garments, bare feet or boots, other limbs instead of legs, props, skeleton, hand clips, own arm poses. No garment is required: below lies a smooth closed body. 3 eye shapes, 4 hairstyles (tied in 4 ways or a bun, tucked behind the ear), 21 garments. `cast.js` shows two finished characters as data; `head.js`, `hair.js`, `figure.js` hold the parts.
+Inset eyes, lock hair, layered garments, bare feet or boots, other limbs instead of legs, props, skeleton, hand clips, movements, own arm poses. No garment is required: below lies a smooth closed body. 3 eye shapes, 4 hairstyles (tied in 4 ways or a bun, tucked behind the ear), 21 garments. `cast.js` shows two finished characters as data; `head.js`, `hair.js`, `figure.js` hold the parts.
 ```
 node anime-figure/build.mjs hero.glb my-character.js                                     # builds, checks, writes hero-review.png
 node anime-figure/build.mjs body.glb my-character.js --bare 1                             # only the body, useful for making a garment from scratch
@@ -74,7 +75,7 @@ node anime-figure/build.mjs test.glb caio --hair long --hairColor "#a03a3a" --re
 Known limits: 40-70k triangles plus contour (`--line 0` removes it); the face does not animate; hair and skirt follow the body without physics bones; gloves thicker than `size: .02` join neighboring fingers.
 
 ## toy-avatar
-Drawn faces, slab hair, simple clothes, apron, carried objects, skeleton. `cast.js` shows six characters, `items.js` the ready objects.
+Drawn faces, slab hair, simple clothes, apron, carried objects, skeleton, movements. `cast.js` shows six characters, `items.js` four examples of attached objects.
 ```
 node toy-avatar/build.mjs hero.glb my-character.js                                       # with skeleton, checks, hero-review.png
 node toy-avatar/build.mjs all.glb all                                                    # the whole cast, posed
@@ -110,7 +111,6 @@ Moving effects for three.js in one file, `fx.js`: anime and realistic water, sky
 node effects/build.mjs hero-fire.html fire --model hero.glb
 node effects/build.mjs --copy rainy-yard my-scene.js
 node effects/build.mjs --copy beach-day my-scene.js                                      # beach with palm, umbrella ...; add people as actors with a clip
-node effects/build.mjs --prop palm palm.glb                                              # one of its things as a file
 ```
 The result is a page and a picture with six moments, not a `.glb`.
 

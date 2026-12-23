@@ -39,7 +39,7 @@ Heights stay the ones of the guide: crown 7, waist 4.5, hips 3.9, ground 0. `met
 | `on` | the bone it hangs on: `hips`, `chest`, `head` ... or a bone of an earlier limb |
 | `bones: 5` | how many; called `tail1.1`, `tail1.2` ... (name, number of the copy, number of the bone) |
 
-A limb never sinks below the ground: for a part that lies down write y = 0, thickness is added. The file also gets the clip `limbs|sway`, a gentle idle movement of all limbs.
+A limb never sinks below the ground: for a part that lies down write y = 0, thickness is added. The file also gets the clip `limbs|sway`, a gentle idle movement of all limbs; play it together with `move|idle`, `move|attack` or `move|hurt` (`movement.md`).
 
 **Shapes that work.** Take the row as a skeleton and change length, bend, thickness and number for your character:
 

@@ -20,13 +20,13 @@ let list = cast, who = !pos[1] || pos[1] === 'all' ? Object.keys(cast) : pos[1].
 if (own) { const f = resolve(pos[1]); if (!existsSync(f)) fail('file not found: ' + f); try { list = { me: createRequire(import.meta.url)(f) }; } catch (e) { fail(`${f} cannot be read: ${e.message}. It must be CommonJS: module.exports = { ... }`); } who = ['me']; }
 const { quality = 1, line = .0085, meters, review = own, rig = own, ...over } = o, out = resolve(pos[0] || 'avatar.glb');
 if (rig && who.length > 1) fail('--rig needs one character');
-let bones, parts; const solo = who.length === 1, tall = meters || (solo && list[who[0]] && list[who[0]].meters) || 1.2 * (solo && list[who[0]] && list[who[0]].size || 1); if (!(tall >= .2 && tall <= 12)) fail(`meters: ${tall} is not a height in meters. Chibi characters are usually 1.0 to 1.3`);
+let bones, parts, clips; const solo = who.length === 1, tall = meters || (solo && list[who[0]] && list[who[0]].meters) || 1.2 * (solo && list[who[0]] && list[who[0]].size || 1); if (!(tall >= .2 && tall <= 12)) fail(`meters: ${tall} is not a height in meters. Chibi characters are usually 1.0 to 1.3`);
 try { parts = who.flatMap((n, i) => {
   if (!list[n]) throw new Error(`unknown character "${n}". Pass a .js file or one of: ${Object.keys(cast)}`);
   const { meters: _, ...P } = { ...list[n], ...over }; A.check(P); if (rig && typeof P.pose !== 'string') P.pose = [[38, 6], [38, 6]]; // arms low: a clean bind pose
-  const a = A.avatar(P, { quality, line, rig }); bones = a.bones; return a.map(p => ({ ...p, name: who.length > 1 ? `${n}-${p.name}` : p.name, mesh: K.place(p.mesh, 1, [(i - (who.length - 1) / 2) * 1.5, 0, 0]) })); });
+  const a = A.avatar(P, { quality, line, rig }); bones = a.bones; clips = a.clips; return a.map(p => ({ ...p, name: who.length > 1 ? `${n}-${p.name}` : p.name, mesh: K.place(p.mesh, 1, [(i - (who.length - 1) / 2) * 1.5, 0, 0]) })); });
 } catch (e) { fail(/^(Type|Reference|Range)Error/.test(e.name) ? e.stack.split('\n').slice(0, 4).join('\n') : e.message); }
-writeFileSync(out, K.toGLB(parts, { bones, scale: tall / 2.1 / (solo ? list[who[0]].size || 1 : 1) })); if (solo) console.log(`final height ${tall.toFixed(2)} m to the top of the head`);
+writeFileSync(out, K.toGLB(parts, { bones, clips, scale: tall / 2.1 / (solo ? list[who[0]].size || 1 : 1) })); if (solo) console.log(`final height ${tall.toFixed(2)} m to the top of the head`);
 console.log(who.join(), parts.map(p => p.name + ' ' + p.mesh.idx.length / 3).join(', '));
 if (own) { const t = fresh(list.me, { template, ...cast }); if (t) console.log(t); }
 if (review) process.stdout.write(spawnSync(process.execPath, [join(here, '../../scripts/review.mjs'), out, '--mitten', '1'], { encoding: 'utf8' }).stdout);

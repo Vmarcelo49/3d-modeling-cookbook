@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* node build.mjs out.glb [--base male|female] [--type athletic] [--hips 1.1 or any other body slider] [--hands fist] [--heads 7.5] [--meters 1.75] [--rig 0: no skeleton]
  * node build.mjs out.glb --part head|hand|foot|shoe      one part; --part hands: every hand pose side by side
+ * --moves '{"weight":1.4,"walk":{"arms":0.6}}'   settings of the movements (idle, walk, run ...), false = none
  * node build.mjs --help                                  body types, sliders and hand poses with their limits
  * Also --quality 1 and any key of DEFAULTS in human.js, e.g. --hair long --shoes false */
 import { writeFileSync } from 'node:fs';
@@ -8,15 +9,16 @@ import K from '../../scripts/sdfkit.js';
 import H from './human.js';
 import B from '../body.js';
 import HA from '../hands.js';
+import MO from '../moves.js';
 if (process.argv.includes('--help')) { console.log(`${B.help()}\nhands: ${HA.POSE_NAMES.join(', ')}\nother: ${Object.keys(H.DEFAULTS).join(', ')}, part, rig, quality, meters`); process.exit(0); }
 const o = { part: 'all', quality: 1, rig: 1 }; let out = 'human.glb';
 for (let i = 2, a = process.argv; i < a.length; i++) if (a[i].startsWith('--')) { const v = a[++i]; o[a[i - 1].slice(2)] = v === 'true' ? true : v === 'false' ? false : v !== '' && !isNaN(v) ? +v : v; } else out = a[i];
 for (const k of ['base', 'type', ...Object.keys(B.SLIDERS)]) if (o[k] != null) { (o.body ||= {})[k] = o[k]; delete o[k]; }
 if (o.f != null) { console.log(`NOTE: --f was replaced by --base male|female, using ${o.f >= .5 ? 'female' : 'male'}`); o.body = { base: o.f >= .5 ? 'female' : 'male', ...o.body }; delete o.f; }
 if (o.body && !o.body.base) o.body.base = 'male';
-for (const k of Object.keys(o)) if (!(k in H.DEFAULTS) && !['part', 'quality', 'rig', 'meters', 'body', 'hold', 'review'].includes(k)) { console.error(`BUILD STOPPED: option --${k} does not exist. See --help`); process.exit(1); }
+for (const k of Object.keys(o)) if (!(k in H.DEFAULTS) && !['part', 'quality', 'rig', 'meters', 'body', 'hold', 'review', 'moves'].includes(k)) { console.error(`BUILD STOPPED: option --${k} does not exist. See --help`); process.exit(1); }
 const solo = { hand: [H.makeHand(o.body?.base === 'female' ? .9 : 1), [-.32, -.12, -.3], [.45, 1.08, .25]], foot: [H.makeFoot(), [-.3, -.06, -.12], [.3, .55, 1.08]], shoe: [H.makeShoe().sdf, [-.32, -.06, -.16], [.32, .62, 1.2]] };
-let parts, bones, clips = [], scale = 1;
+let parts, bones, clips = [], scale = 1, moves; if (typeof o.moves === 'string') try { moves = JSON.parse(o.moves); } catch { console.error('BUILD STOPPED: --moves must be JSON, like \'{"weight":1.4}\''); process.exit(1); } else moves = o.moves;
 const mask = (b, x) => b.finger ? 0 : b.name.endsWith('.L') ? K.smooth(-.06, .06, x) : b.name.endsWith('.R') ? K.smooth(.06, -.06, x) : 1; // left bones move the left side only
 if (o.part === 'hands') { // catalogue of all poses, palm toward +z
   const f = H.makeHand(1), rig = HA.handRig({ o: [1, 0, 0], X: [1, 0, 0], Y: [0, 1, 0], Z: [0, 0, 1], s: 1 }, 'L'), g = (x, y, z) => f(x - 1, y, z), m = K.simplify(K.surfaceNets(g, { lo: [.65, -.12, -.32], hi: [1.48, 1.1, .25], h: .018 / o.quality, color: () => K.rgb('#e2ab88') }), { tol: .003, sdf: g }), n = m.pos.length / 3;
@@ -37,7 +39,7 @@ else {
     for (const p of parts) p.skin = /head|eye|brow|hair/.test(p.name) ? solid(p.mesh, 'head', p.name === 'head' && F) : /hand/.test(p.name) ? HA.addFingers(p.mesh, solid(p.mesh, p.name), bones, F.rigs) : /shoe/.test(p.name) ? solid(p.mesh, p.name.replace('shoe', 'foot')) : K.autoWeights(p.mesh, bones, { mask });
     // build the wanted hand poses into the mesh, then add every pose as a clip
     for (const g of F.rigs) { for (const p of parts) p.mesh = g.bake(p.mesh, p.skin, bones, F.pose[g.side]); const posed = g.bones(F.pose[g.side]); bones = bones.map(b => posed.find(q => q.name === b.name) || b); }
-    clips = HA.handClips(F.rigs, F.pose);
+    clips = [...HA.handClips(F.rigs, F.pose), ...MO.moveClips(bones, moves, { weight: F.B.shape.weight, sway: F.B.female ? 1.25 : .8, held: o.hold === 'both' ? 'LR' : o.hold || '' }, MO.shapeOf(bones, parts.map(p => ({ ...p, hair: /hair/.test(p.name) }))))];
   }
 }
 function solid(mesh, name, F) { // rigid pieces follow one bone
@@ -56,4 +58,4 @@ function solid(mesh, name, F) { // rigid pieces follow one bone
 }
 writeFileSync(out, K.toGLB(o.rig ? parts : parts.map(p => ({ ...p, skin: undefined })), { bones: o.rig ? bones : undefined, scale, clips }));
 let t = 0; for (const p of parts) { const s = K.stats(p.mesh); t += s.tris; console.log(p.name.padEnd(14), String(s.tris).padStart(7), 'tris', s.openEdges, 'open edges', s.insideOut ? 'INSIDE OUT' : ''); }
-console.log('total', t, 'tris ->', out + (o.rig && clips.length ? `, ${clips.length} hand clips` : ''));
+console.log('total', t, 'tris ->', out + (o.rig && clips.length ? `, ${clips.length} clips (hand poses, movements)` : ''));

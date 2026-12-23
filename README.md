@@ -1,8 +1,8 @@
 # 3D Modeling Cookbook
 
 Guides and ready-made builders for good-looking 3D assets for games and the web — any tool
-(Blender, code, three.js, engines), any style (realistic, anime, low poly, chibi). Half
-decision-map guide, half copy-paste kit: focused guides for humans and their parts, chibi and
+(Blender, code, three.js, engines), any style (realistic, anime, low poly, chibi). A skill
+for AI agents, made for difficult models and complex parts: a decision map, focused guides for humans and their parts, chibi and
 anime characters, animals, vehicles, weapons, modular buildings, water/wind/grass/rain and auras,
 plus working builders that turn a short description file into a finished `.glb`.
 
@@ -13,7 +13,7 @@ plus working builders that turn a short description file into a finished `.glb`.
 Creatures, vehicles, weapons and modular buildings come out of the same kits: change the data
 file, change the look. A whole scene with posed characters is one command away.
 
-![Catalog: quadrupeds and flying creatures, vehicles and weapons, modular buildings](previews/temas-novos.png)
+![Made with the builders: quadrupeds and flying creatures, vehicles and weapons, modular buildings](previews/temas-novos.png)
 
 ![Beach scene with two posed characters](previews/beach-duo.png)
 
@@ -26,8 +26,8 @@ The three files behind this picture are in `examples/beach-duo/`.
 | `SKILL.md` | the decision map: reads which guide a task needs, then builds |
 | `core/` | techniques, styles, scale, game-ready pass, character editor, anime shading |
 | `human/` `creatures/` `objects/` `environment/` `effects/` | focused guides: bodies and parts, hybrids, animals, vehicles/weapons, architecture/water/weather, auras |
-| `starters/` | working builders: anime figure, toy avatar, creature, machine (vehicles/weapons), building kit, effects, human figure, cookbook recipes; shared parts: `body.js` (two bases with sliders), `hands.js` (16 poses as clips), `limbs.js` (tentacles, tails, animal legs), `poses.js` (arm poses as clips), `effects/props.js` (palm, umbrella, surfboard, sandcastle ... for scenes) |
-| `scripts/` | `preview.mjs` (contact sheets, any GLB), `review.mjs` (checks + one picture), `check.mjs` (loose pieces, weights, hands, face, size), `fresh.mjs` (tells when a file is still the example), `sdfkit.js` (shapes, lofts, meshing, GLB export) |
+| `starters/` | working builders: anime figure, toy avatar, creature, machine (vehicles/weapons), building kit, effects, human figure, cookbook recipes; shared parts: `body.js` (two bases with sliders), `hands.js` (16 poses as clips), `moves.js` (walk, run, jump, attack, hurt, death for any body), `limbs.js` (tentacles, tails, animal legs), `poses.js` (arm poses as clips), `effects/props.js` (worked examples for the beach stage) |
+| `scripts/` | `preview.mjs` (contact sheets, any GLB), `review.mjs` (checks + one picture), `check.mjs` (loose pieces, weights, hands, face, size, sliding feet), `fresh.mjs` (tells when a file is still the example), `sdfkit.js` (shapes, lofts, meshing, GLB export) |
 | `examples/` | filled-in character and scene files you can copy and rewrite |
 | `previews/` | renders made with the builders |
 
@@ -118,3 +118,8 @@ together in the engine; the same kit rebuilds a whole world in chibi scale when 
 ![Anime cast](previews/anime-dupla.png) ![Chibi cast](previews/elenco-chibi.png)
 
 Made by agents from this kit: ![agent-made renders](previews/feitos-por-agentes.png)
+
+## Credits
+
+The body movement curves in `starters/moves-data.js` were measured on the
+[Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) by Quaternius (CC0 1.0).

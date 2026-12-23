@@ -23,7 +23,10 @@ module.exports = {
   wear: { top: { color: '#e5ac86' }, trousers: { color: '#d92b2b', to: 3.4 } },
   add: [
     { item: 'straw-hat', colors: ['#e3c078', '#17b3a3'] },
-    { item: 'satchel', colors: ['#d9b36a', '#b98d4f', '#17b3a3'] },
+    { on: 'hips', at: [.6, -.12, -.02], turn: [0, 80, 0], parts: [ // straw bag on the hip
+      { shape: 'box', size: [.5, .42, .2], color: '#d9b36a', round: .06 },
+      { shape: 'box', size: [.53, .24, .23], at: [0, .11, .005], color: '#b98d4f', round: .05 },
+      { shape: 'box', size: [.08, .1, .04], at: [0, 0, .125], color: '#17b3a3', metal: true } ] },
     // phone in the right hand: dark body, unlit screen
     { on: 'hand.R', parts: [
       { shape: 'box', size: [.3, .62, .05], at: [0, .31, 0], color: '#20242c' },

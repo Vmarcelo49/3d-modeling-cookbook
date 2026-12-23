@@ -26,6 +26,7 @@ opaque clothes, delete the hidden skin; it otherwise pokes through when moving.
 - Model in **A-pose** (arms 35-50° away from the body), or T-pose if the animation library needs it. Fingers slightly bent, knees and
   elbows bent 3-5° so IK knows the direction.
 - Hands: the person builders export five fingers with 14 bones per hand and 17 clips per side (`hand.R|fist` ...). Play them as an additive or masked layer over the body animation; see `../human/hands.md` section 7.
+- Movements (`move|walk`, `move|attack` ...) are in every person of the builders: `../human/movement.md`.
 - Minimum bones: hips, spine, chest, neck, head; per side clavicle, upper arm, forearm, hand, thigh, shin, foot. Add toes, fingers and
   twist bones when visible. Match names and hierarchy to the target (Mixamo, Unity Humanoid, Unreal Mannequin) before weighting.
 - Joint centers sit inside the flesh: knee slightly behind the middle, shoulder inside the deltoid.
