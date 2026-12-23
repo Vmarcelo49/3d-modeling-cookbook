@@ -26,7 +26,7 @@ The three files behind this picture are in `examples/beach-duo/`.
 | `SKILL.md` | the decision map: reads which guide a task needs, then builds |
 | `core/` | techniques, styles, scale, game-ready pass, character editor, anime shading |
 | `human/` `creatures/` `objects/` `environment/` `effects/` | focused guides: bodies and parts, hybrids, animals, vehicles/weapons, architecture/water/weather, auras |
-| `starters/` | working builders: anime figure, toy avatar, creature, machine (vehicles/weapons), building kit, effects, human figure, cookbook recipes; shared parts: `body.js` (two bases with sliders), `hands.js` (16 poses as clips), `moves.js` (walk, run, jump, attack, hurt, death for any body), `limbs.js` (tentacles, tails, animal legs), `poses.js` (arm poses as clips), `effects/props.js` (worked examples for the beach stage) |
+| `starters/` | working builders: anime figure, toy avatar, creature, machine (vehicles/weapons), building kit, effects, human figure, cookbook recipes; shared parts: `body.js` (two bases with sliders), `hands.js` (16 poses as clips), `moves.js` (walk, run, jump, attack, hurt, death for any body), `gaits.js` (walk, gallop, trot, flight for any animal), `limbs.js` (tentacles, tails, animal legs), `poses.js` (arm poses as clips), `effects/props.js` (worked examples for the beach stage) |
 | `scripts/` | `preview.mjs` (contact sheets, any GLB), `review.mjs` (checks + one picture), `check.mjs` (loose pieces, weights, hands, face, size, sliding feet), `fresh.mjs` (tells when a file is still the example), `sdfkit.js` (shapes, lofts, meshing, GLB export) |
 | `examples/` | filled-in character and scene files you can copy and rewrite |
 | `previews/` | renders made with the builders |
@@ -123,3 +123,4 @@ Made by agents from this kit: ![agent-made renders](previews/feitos-por-agentes.
 
 The body movement curves in `starters/moves-data.js` were measured on the
 [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html) by Quaternius (CC0 1.0).
+Leg order, trunk and wing beat in `starters/gaits.js` follow his animated horse, cat and eagle (CC0 1.0).

@@ -61,5 +61,6 @@ Stylize by enlarging the head (1.2-1.6 times), shortening the legs and simplifyi
 | Stuffed toy | paws as balls: flatten the sole, add toe grooves |
 
 ## Rig
-Spine 2-3 bones, neck 2, tail 3 or more, three bones per leg following the joints above. Bend tests: lift one front paw, swing the opposite hind leg, turn the head.
-Walk: legs move one after another (left hind, left front, right hind, right front). Trot: diagonal pairs together.
+Spine 2-3 bones, neck 2, tail 3 or more, three bones per leg following the joints above and one for the toes, so the sole stays flat while the leg leans. Bend tests: lift one front paw, swing the opposite hind leg, turn the head.
+Walk: legs move one after another (left hind, left front, right hind, right front). Trot: diagonal pairs together. Gallop: hind legs shortly after each other, then the front legs, then all four gathered in the air under the belly; hunters bend the back, horses hardly.
+In a walk each paw is on the ground for about 60 % of the time and travels back at a steady speed; it leaves over the toes. The builder makes these movements for any body: `starters/creature/GUIDE.md`, Movements.

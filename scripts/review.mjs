@@ -12,7 +12,8 @@ const here = dirname(fileURLToPath(import.meta.url)), out = pos[1] || pos[0].rep
 const kind = o.kind || (beast ? 'creature' : person ? 'person' : 'prop');
 const poses = clips.filter(c => c.startsWith('pose|')), legless = person && !beast && rig && !bone('thigh.L') && !bone('shin.L');
 const MOVES = ['side@move|walk~0', 'side@move|walk~.25', 'side@move|run~0', 'q@move|jump-start~1', 'q@move|attack~.2', 'q@move|attack~.36', 'q@move|hurt~.05', 'side@move|death~1'];
-const views = kind === 'weapon' ? ['q', 'side', 'front', 'qback', 'back', 'top', 'below', 'scale'] : ['front', 'q', 'side', 'back', ...(rig && person ? [...(poses[0] ? ['front@' + poses[0], legless ? 'q@' + poses[0] : 'q@pose'] : legless ? ['q@head', 'qback'] : ['front@pose', 'q@pose']), 'scale', 'qback@head'] : ['qback', 'top', 'below', 'scale']), ...(person ? ['front@head', 'q@head', 'side@head', 'back@head'] : []), ...(person && !beast && hands ? ['front@hand.R', 'back@hand.R', 'front@hand.L', clips.includes('hand.L|fist') ? 'front@hand.L@hand.L|fist' : 'back@hand.L'] : []), ...(legless ? ['top', 'below', 'qback', poses[1] ? 'q@' + poses[1] : 'side@hand.R'] : []), ...(person && !beast ? MOVES.filter(v => clips.includes(v.split('@')[1].split('~')[0])) : []), ...(o.extra ? o.extra.split(',') : [])];
+const BEAST = ['side@move|walk~.12', 'side@move|walk~.37', 'side@move|run~0', 'side@move|run~.25', 'side@move|run~.5', 'back@move|walk~.1', 'front@move|fly~.25', 'q@move|fly~.6'];
+const views = kind === 'weapon' ? ['q', 'side', 'front', 'qback', 'back', 'top', 'below', 'scale'] : ['front', 'q', 'side', 'back', ...(rig && person ? [...(poses[0] ? ['front@' + poses[0], legless ? 'q@' + poses[0] : 'q@pose'] : legless ? ['q@head', 'qback'] : ['front@pose', 'q@pose']), 'scale', 'qback@head'] : ['qback', 'top', 'below', 'scale']), ...(person ? ['front@head', 'q@head', 'side@head', 'back@head'] : []), ...(person && !beast && hands ? ['front@hand.R', 'back@hand.R', 'front@hand.L', clips.includes('hand.L|fist') ? 'front@hand.L@hand.L|fist' : 'back@hand.L'] : []), ...(legless ? ['top', 'below', 'qback', poses[1] ? 'q@' + poses[1] : 'side@hand.R'] : []), ...((beast ? BEAST : person ? MOVES : []).filter(v => clips.includes(v.split('@')[1].split('~')[0]))), ...(o.extra ? o.extra.split(',') : [])];
 const run = (f, a) => spawnSync(process.execPath, [join(here, f), ...a], { encoding: 'utf8' });
 const c = run('check.mjs', [pos[0], ...(o.static || /weapon|vehicle|prop|building/.test(kind) ? ['--static', '1'] : []), '--kind', kind, ...(kind === 'weapon' ? ['--held', '1'] : []), ...(o.max ? ['--max', o.max] : []), ...(o.mitten ? ['--mitten', '1'] : [])]); process.stdout.write(c.stdout + c.stderr);
 const p = run('preview.mjs', [pos[0], out, '--style', o.style, '--views', views.join(), '--cols', '4', '--size', o.size || '430', '--person', o.person || '1.65']); if (p.status) { process.stdout.write(p.stdout + p.stderr); process.exit(p.status); }
@@ -35,7 +36,7 @@ const ASK = {
 4. Head row. YES if eyes sit symmetrically on the surface, nothing floats, and the expression fits the request.
 5. Markings. YES if their borders are smooth and continue over chest, belly and legs without torn patches.
 6. Ears, horns, wings, hair. YES if each grows out of the body at a thick root.
-7. Pose row. YES if legs and wings moved without tearing.
+7. Rows with movements. YES if knee, heel and elbow bend like those of the real animal, no knee or paw sticks through the trunk, the way it moves fits its weight and character (moves), and wings beat without tearing.
 8. ${last}
 9. ${size}`,
   vehicle: `1. Squint at "side". YES if a stranger would name this vehicle from the outline alone, with one exaggerated feature (wheels, nose, wings, cabin).

@@ -149,4 +149,4 @@ function shapeOf(bones, parts) {
     if ((soft ? i % max(1, Math.floor(pos.length / 450)) : c++ % step) === 0) points.push({ p, soft, w: [0, 1, 2, 3].filter(k => skin.weights[4 * i + k] > .02).map(k => [bones[skin.joints[4 * i + k]].name, skin.weights[4 * i + k]]) }); }
   return { points, wide, ...(foot >= 0 && hi > lo && { soles: [lo, hi].map(v => v - bones[foot].head[2]) }) };
 }
-module.exports = { moveClips, shapeOf, solve, rigOf, measured, blend, settings, SET, NAMES, LOOPS, REST };
+module.exports = { between, moveClips, shapeOf, solve, rigOf, measured, blend, settings, SET, NAMES, LOOPS, REST };

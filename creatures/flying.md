@@ -37,5 +37,5 @@ Rows of spikes grow and shrink along the back, largest over the shoulders. Four 
 | Lizard with a cape | dragon wings too small: span at least 2.5 body lengths |
 
 ## Rig
-Three bones per wing (upper arm, forearm, hand), more for each finger if the wing must fold. Beat: the wrist leads, the tip follows about a quarter beat later; fold slightly on the way up.
+Three bones per wing (upper arm, forearm, hand), more for each finger if the wing must fold. Beat: the wrist leads, the tip follows about a quarter beat later; fold slightly on the way up. The upstroke is quicker than the downstroke looks: the wing is highest at a quarter and lowest at two thirds of the beat; large wings beat slower. Ready made: `move|fly`, `move|glide` of the builder.
 Test wings up, down and half folded: feathers must keep their order and skin must not cut through the body.

@@ -4,7 +4,7 @@
  * Side view of every hind leg here: hip above, knee forward at the belly line, heel back below the end of the rump, foot under the heel.
  * Move a joint and checkLegs() below tells you when that order is broken. `foot: 'flat'` walks on the whole sole (bear), the others on their toes. */
 const cat = {
-  meters: .3, body: [[-.41, .755, .12, .115, .125], [-.28, .765, .155, .145, .165], [-.06, .745, .16, .15, .175], [.18, .745, .17, .165, .195], [.38, .775, .15, .145, .18]],
+  gait: { spine: 1.6, weight: .9, lift: .8 }, meters: .3, body: [[-.41, .755, .12, .115, .125], [-.28, .765, .155, .145, .165], [-.06, .745, .16, .15, .175], [.18, .745, .17, .165, .195], [.38, .775, .15, .145, .18]],
   neck: [[.34, .84, .15, .15, .17], [.46, .98, .135, .13, .14], [.53, 1.1, .14, .13, .13]],
   head: { at: [0, 1.17, .58], scale: 1.12, skull: [.265, .22, .225], cheek: true, muzzle: { y: -.075, w: .105, h: .062, len: .235, tip: .07 }, pads: true, blend: .06 },
   legs: {
@@ -14,7 +14,7 @@ const cat = {
   eyes: { at: [.12, .015], size: .074, yaw: 17, pitch: 4, style: 'round', iris: '#8fbf3f', pupil: 'wide' }, ears: { type: 'point', at: [.155, .14, -.01], length: .24, width: .105, lean: .22, face: [.5, 0, 1], inner: '#f0b0a4' },
   nose: { w: .024, h: .016, color: '#d9807c' }, whiskers: true, coat: { color: '#e8a050', marks: [] } };
 const dog = {
-  meters: .55, body: [[-.41, .785, .12, .115, .125], [-.28, .79, .15, .14, .155], [-.08, .78, .152, .14, .165], [.15, .755, .185, .17, .235], [.36, .77, .165, .155, .22]],
+  gait: { spine: 1.2 }, meters: .55, body: [[-.41, .785, .12, .115, .125], [-.28, .79, .15, .14, .155], [-.08, .78, .152, .14, .165], [.15, .755, .185, .17, .235], [.36, .77, .165, .155, .22]],
   neck: [[.32, .86, .155, .15, .18], [.47, 1.02, .13, .125, .135], [.55, 1.14, .13, .12, .12]],
   head: { at: [0, 1.23, .59], scale: 1.05, skull: [.21, .19, .2], cheek: true, muzzle: { y: -.055, w: .098, h: .078, len: .32, tip: .075, tipH: .062 }, blend: .07 },
   legs: {
@@ -24,7 +24,7 @@ const dog = {
   eyes: { at: [.098, .035], size: .05, yaw: 22, pitch: 6, style: 'round', iris: '#7a4a24', pupil: 'wide' }, ears: { type: 'flop', at: [.125, .13, -.02], length: .25, width: .085 },
   nose: { w: .042, h: .03, color: '#2c2224' }, coat: { color: '#d99a4e', marks: [] } };
 const bear = {
-  meters: .9, body: [[-.31, .675, .175, .175, .19], [-.17, .71, .235, .195, .235], [.02, .705, .245, .195, .255], [.2, .725, .24, .235, .26], [.36, .75, .19, .195, .215]],
+  gait: { spine: .8, weight: 1.6, lift: .8 }, meters: .9, body: [[-.31, .675, .175, .175, .19], [-.17, .71, .235, .195, .235], [.02, .705, .245, .195, .255], [.2, .725, .24, .235, .26], [.36, .75, .19, .195, .215]],
   neck: [[.32, .84, .2, .18, .2], [.44, .95, .18, .16, .17], [.5, 1.02, .17, .14, .15]],
   head: { at: [0, 1.09, .56], scale: 1.12, skull: [.245, .215, .21], cheek: true, muzzle: { y: -.07, w: .105, h: .08, len: .285, tip: .078, tipH: .066 }, blend: .07 },
   legs: {
@@ -34,7 +34,7 @@ const bear = {
   eyes: { at: [.1, .03], size: .046, yaw: 22, pitch: 5, style: 'round', iris: '#4a2f1c', pupil: 'wide' }, ears: { type: 'round', at: [.17, .15, -.02], length: .125, width: .09, lean: .3, inner: '#c99a72' },
   nose: { w: .05, h: .034, color: '#2a2022' }, coat: { color: '#8a5a3a', marks: [['muzzle', '#d9b48a']] } };
 const horse = {
-  meters: 1.55, body: [[-.38, .87, .125, .12, .14], [-.26, .87, .175, .155, .19], [-.06, .82, .19, .16, .215], [.18, .815, .185, .175, .225], [.38, .84, .15, .15, .2]],
+  gait: { spine: .5 }, meters: 1.55, body: [[-.38, .87, .125, .12, .14], [-.26, .87, .175, .155, .19], [-.06, .82, .19, .16, .215], [.18, .815, .185, .175, .225], [.38, .84, .15, .15, .2]],
   neck: [[.3, .92, .135, .19, .2], [.46, 1.1, .1, .14, .15], [.57, 1.3, .08, .115, .115], [.62, 1.42, .078, .1, .1]],
   head: { at: [0, 1.44, .67], pitch: 48, scale: 1.05, skull: [.115, .14, .16], cheek: true, muzzle: { y: -.01, drop: .005, w: .078, h: .1, len: .37, tip: .068, tipH: .072 }, blend: .07, nostril: [.05, .035, .405], mouthLine: { y: -.03, rise: 0, from: .3, depth: .014 } },
   legs: {
@@ -44,14 +44,14 @@ const horse = {
   eyes: { at: [.075, .03], size: .036, yaw: 62, pitch: 6, style: 'round', iris: '#5a3420', pupil: 'wide' }, ears: { type: 'point', at: [.05, .085, -.09], length: .16, width: .038, lean: .1, face: [.3, -.3, 1], inner: '#8a5a4a' },
   mouth: false, coat: { color: '#a5623a', marks: [] } };
 const bird = {
-  meters: .3, body: [[-.42, .5, .1, .08, .09], [-.22, .52, .2, .17, .2], [.05, .56, .255, .22, .27], [.24, .66, .22, .19, .24]],
+  gait: {}, meters: .3, body: [[-.42, .5, .1, .08, .09], [-.22, .52, .2, .17, .2], [.05, .56, .255, .22, .27], [.24, .66, .22, .19, .24]],
   neck: [[.18, .76, .19, .18, .2], [.25, .9, .18, .17, .18]], neckBlend: .14, headBlend: .1,
   head: { at: [0, .98, .28], skull: [.2, .19, .2], blend: .05 }, beak: { length: .17, w: .06, color: '#f0a63a', hook: .15 },
   legs: { hind: { path: [[.1, .42, .0, .08, .1, .1], [.1, .3, .01, .035, .04, .04], [.1, .2, .0, .018, .02, .02], [.1, .06, .02, .017, .018, .018]], joints: [0, 1, 2, 3], foot: 'talon', size: .1, blend: .05, color: '#e0903a', claw: '#5a3a2a' } },
   tail: { fan: { at: [-.4, .52], length: .42, n: 7, w: .06, spread: .4, drop: .18 } }, wings: { type: 'feather', pose: 'spread', at: [.19, .74, .14], span: 1.15, chord: .42, rise: .3, fold: .62 },
   eyes: { at: [.11, .03], size: .056, yaw: 38, pitch: 4, style: 'bead', ring: '#fff6e6' }, mouth: false, coat: { color: '#4a90c8', marks: [['under', '#fbe6c4']] } };
 const dragon = {
-  meters: 2.6, body: [[-.44, .77, .135, .125, .135], [-.28, .785, .175, .16, .19], [-.06, .78, .185, .165, .215], [.2, .81, .205, .19, .25], [.42, .88, .17, .16, .2]],
+  gait: { spine: .9, weight: 1.3 }, meters: 2.6, body: [[-.44, .77, .135, .125, .135], [-.28, .785, .175, .16, .19], [-.06, .78, .185, .165, .215], [.2, .81, .205, .19, .25], [.42, .88, .17, .16, .2]],
   neck: [[.36, .96, .14, .15, .17], [.52, 1.16, .11, .115, .12], [.58, 1.4, .1, .1, .1], [.64, 1.58, .1, .1, .1]],
   head: { at: [0, 1.66, .74], pitch: 14, scale: 1.12, skull: [.16, .14, .18], brow: true, muzzle: { y: -.035, w: .1, h: .075, len: .37, tip: .078, tipH: .056 }, blend: .06, nostril: [.058, .02, .4], mouthLine: { y: -.03, rise: .06, from: .02, depth: .016 } },
   legs: {
@@ -76,8 +76,8 @@ function tune(P, t = {}) {
   const n = p => [z(nb[0]) + (p[0] - nb[0]) * N, nb[1] + up + (p[1] - nb[1]) * N];
   o.body = P.body.map(p => { const c = 1 + (C - 1) * ramp(-.02, .16, p[0]), b = 1 + (Y - 1) * ramp(-.42, -.14, p[0]) * ramp(.34, .1, p[0]), q = 1 + (Q - 1) * .7 * ramp(-.12, -.3, p[0]); return [z(p[0]), p[1] + up, p[2] * W * half(c) * half(b) * q, p[3] * half(W) * half(half(c)) * half(q), p[4] * half(W) * c * b]; }); o.neck = P.neck.map(p => [...n(p), p[2] * W, ...p.slice(3)]);
   const h = n([P.head.at[2], P.head.at[1]]); o.head = { ...P.head, at: [0, h[1] + P.head.skull[1] * (H - 1) * .6, h[0] + P.head.skull[2] * (H - 1) * .4], scale: (P.head.scale || 1) * H };
-  o.legs = Object.fromEntries(Object.entries(P.legs).filter(([, l]) => l).map(([k, l]) => { const knee = (l.joints || [0, 1])[1], last = l.path.length - 1, dz = z(l.path[0][2]) - l.path[0][2], wide = (W * (/^h/.test(k) ? half(Q) : half(C)) - 1) * .8;
-    return [k, { ...l, size: (l.size ?? .1) * F, path: l.path.map((p, i) => { const m = 1 + (W - 1) * .5, g = /^h/.test(k) ? 1 + (Q - 1) * (i < knee ? 1 : i === knee ? .7 : i === knee + 1 ? .3 : 0) : 1 + (C - 1) * (i < knee ? .5 : 0), e = i === last ? half(F) : 1; return [p[0] * (1 + wide), p[1] < y0 ? p[1] * L : p[1] + up, p[2] + dz, ...p.slice(3).map(v => v * m * g * e)]; }) }]; }));
+  o.legs = Object.fromEntries(Object.entries(P.legs).filter(([, l]) => l).map(([k, l]) => { const knee = (l.joints || [0, 1])[1], last = l.path.length - 1, end = l.path[last][1], dz = z(l.path[0][2]) - l.path[0][2], wide = (W * (/^h/.test(k) ? half(Q) : half(C)) - 1) * .8;
+    return [k, { ...l, size: (l.size ?? .1) * F, path: l.path.map((p, i) => { const m = 1 + (W - 1) * .5, g = /^h/.test(k) ? 1 + (Q - 1) * (i < knee ? 1 : i === knee ? .7 : i === knee + 1 ? .3 : 0) : 1 + (C - 1) * (i < knee ? .5 : 0), e = i === last ? half(F) : 1; return [p[0] * (1 + wide), p[1] < y0 ? end + (p[1] - end) * (y0 * L - end) / (y0 - end) : p[1] + up, p[2] + dz, ...p.slice(3).map(v => v * m * g * e)]; }) }]; }));
   const e = P.body[0], back = (a, b) => [z(e[0]) + (a - e[0]) * T, e[1] + up + (b - e[1]) * T];
   if (P.tail) { o.tail = { ...P.tail }; if (P.tail.path) o.tail.path = P.tail.path.map(p => [...back(p[0], p[1]), ...p.slice(2)]); for (const k of ['hair', 'fan']) if (P.tail[k]) o.tail[k] = { ...P.tail[k], at: [z(P.tail[k].at[0]), P.tail[k].at[1] + up], length: P.tail[k].length * T }; }
   if (o.tail && o.tail.path) { const b = o.body[0], q = o.tail.path[0]; if (q[0] < b[0] - Math.min(b[2], b[3]) * .6) o.tail.path = [[b[0], Math.min(q[1], b[1] + b[3] * .6), ...q.slice(2)], ...o.tail.path]; } // the root always starts inside the rump

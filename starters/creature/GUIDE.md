@@ -44,7 +44,27 @@ All lengths in shoulder heights: feet y = 0, back about .95, +z front, the anima
 | `legs` | `front`, `hind`: `size` of the foot, `color` (hoof or bird leg), `foot: hoof talon flat` (`flat` = walks on the whole sole, as a bear), `claws: true`, `path` with `joints` (only if the sliders cannot do it; keep the order of `../../creatures/quadrupeds.md`) |
 | `wings` | `type: 'feather'`: `span` (1.15), `chord` (width), `color`, `cover`, `tip`, `rise`; `pose: 'folded'` + `fold` length. `type: 'skin'`: `span`, `fingers`, `skin`, `lining`, `rise`. `at: [x, y, z]` shoulder |
 | extras | `collar: { color, bell, tag }`; `collar: { color, scarf: true, edge }` = bandana, `saddle: { color, blanket, at }` (`at` = shift along the back, .05 forward), `beak: { length, w, hook, color }` |
+| `moves` | how it walks, runs, flies: section Movements |
 | `add` | objects from simple shapes on `head`, `neck`, `chest`, `spine`, `hips`, as in the other builders: `{ on: 'head', parts: [{ shape: 'lathe', points: [[.2, 0], [.1, .15], [0, .16]], at: [0, .2, 0], color: '#c8443c' }] }` |
+
+## Movements: `moves`
+Every animal already carries `move|idle`, `move|walk`, `move|run`, with open wings also `move|fly` and `move|glide`: loops, calculated for its own legs. Paws neither slide nor sink. Decide how it moves, like the body:
+`moves: { weight: 1.4, head: -.6, run: { gait: 'trot' } }`: a setting holds for all movements, or for one of them; `false` leaves one out.
+
+| Setting | Range | Effect |
+|---|---|---|
+| `weight` | .5 to 2.5 | heavy: slow, low paws, long contact with the ground; light: quick and springy |
+| `speed`, `stride` | .4 to 2, .5 to 1.4 | faster; longer steps |
+| `lift`, `bounce` | up to 2.5 | height of the paws; up and down of the trunk |
+| `spine` | 0 to 2.5 | bending of the back in the gallop: hunters 1.5, horses .5 |
+| `head` | -1 to 1 | -1 low, stalking; 1 carried high |
+| `tail`, `beat` | up to 2.5, 1.6 | swing of the tail; size of the wing beat |
+| `walk`, `run`: `gait` | `walk trot gallop bound hop` | `trot` diagonal pairs; `gallop` is the normal run of four legs; `bound` hind legs together (rabbit, marten); `hop` both legs together (small birds) |
+
+Stalking cat `walk: { head: -.8, speed: .6, lift: .7 }`; proud horse `head: .5, run: { gait: 'trot', lift: 1.5 }`; rabbit `walk: { gait: 'bound', speed: .5 }, run: { gait: 'bound' }`; old bear `weight: 2, speed: .7`; sparrow `walk: { gait: 'hop' }`.
+In the game: walk and run stay in place, `extras.speed` in the clip is the speed in meters per second the game has to give the animal (three.js: `gltf.parser.json.animations[i].extras`). Crossfade .2 s. `fly` and `glide` stay at the height of the ground; the game lifts the animal.
+A bird that walks with folded wings and also flies: build it twice, once with `wings: { pose: 'folded' }`, and exchange the model at takeoff.
+Numbers of the check: `node <skill>/scripts/check.mjs fox.glb --moves 1`. Any moment, `~` = part of the length: `node <skill>/scripts/preview.mjs fox.glb x.png --views "side@move|walk~.25,back@move|walk~.25"`.
 
 ## Recipes
 | Animal | Start and changes |
@@ -74,7 +94,8 @@ All lengths in shoulder heights: feet y = 0, back about .95, +z front, the anima
 | Uncanny face | eyes too big for the skull or too far forward: `size` down, `yaw` up |
 | Eye or horn floats or sinks | its `at` or first point must lie near the surface of `skull`: half sizes w, h, d |
 | Pattern too busy | fewer, larger: stripes `n` 5-6, spots `step` .25 |
+| Knee or paw comes through the trunk in the run | very short legs or a deep belly: `moves: { run: { lift: .6, stride: .8 } }` |
 | Wings hide the animal in the picture | normal for spread wings; judge the wing beat in the pose row, use `pose: 'folded'` for a sitting bird |
 
-Bones: hips, spine, chest, neck, neck2, head, tail1-3, shoulder / foreleg / forepaw, thigh / shin / hindpaw, wing1-3, each with .L and .R.
-Not included: opening mouth, blinking, finished walk cycles, fur strands. Background knowledge: `../../creatures/quadrupeds.md`, `../../creatures/flying.md`.
+Bones: hips, spine, chest, neck, neck2, head, tail1-3, shoulder / foreleg / forepaw / foretoe, thigh / shin / hindpaw / hindtoe, wing1-3, each with .L and .R.
+Not included: opening mouth, blinking, attack, folding of open wings, fur strands. Background knowledge: `../../creatures/quadrupeds.md`, `../../creatures/flying.md`.

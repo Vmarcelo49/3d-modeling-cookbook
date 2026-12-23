@@ -53,6 +53,7 @@ special items of the request. The builders are neutral parts lists, not fixed ch
 | **A scene with posed people**: beach, meadow, yard | `starters/effects/build.mjs`, begin with `--copy beach-day my.js`; people are actors with `clip` | `starters/effects/GUIDE.md`, "People and things in a scene" |
 | **Hand poses and hand animation** | `hands: { R: 'fist' }`; every rigged person carries 16 poses per hand as clips | `human/hands.md` section 7 |
 | **Walk, run, jump, attack, hurt, death** | in every rigged person as clips; `moves: { weight, posture ... }` makes them fit the person | `human/movement.md` |
+| **Animal walks, gallops, flies** | in every animal of the builder as clips; `moves: { weight, head, run: { gait } }` | `starters/creature/GUIDE.md`, Movements |
 | Single part or object: hair, cloth, strap, eye, limb | functions in `starters/cookbook.mjs` (each one runs) | the matching guide in section 3 |
 
 Run the builders from any folder with their full path; they write only where you tell them. Then repeat: build, open the review picture `<name>-review.png` (buildings: `building-review.png` in the output folder; effects also write a moving `.html`) (the builders write it themselves; for other files `node scripts/review.mjs model.glb review.png`), fix the largest fault. Plan three rounds, at least one after the first look; the first version is never the final one.
@@ -159,7 +160,7 @@ designs: a style reference is not a request to copy an existing character.
 - `scripts/preview.mjs`: the contact sheet tool above. Needs Node and Chrome, Edge or Chromium.
 - `scripts/fresh.mjs`: compares a data file with the examples, used by the builders.
 - `starters/body.js`: the body for all persons, two bases and 18 sliders. `starters/hands.js`: hand shape, finger bones, poses, clips.
-- `starters/limbs.js`: tentacles, tails, animal legs as tubes with bones. `starters/poses.js`: arm poses as clips, by name or by the point the hand reaches. `starters/moves.js`: walk, run, attack ... for any person.
+- `starters/limbs.js`: tentacles, tails, animal legs as tubes with bones. `starters/poses.js`: arm poses as clips, by name or by the point the hand reaches. `starters/moves.js`: walk, run, attack ... for any person; `starters/gaits.js`: walk, gallop, flight for any animal.
 - `scripts/check.mjs`: finds loose pieces, missing skeleton, empty meshes, wrong height; for persons also a trunk that stretches with the arm, hands without fingers, a face without profile, a missing neck; for movements loops that jump, feet that slide, bodies that sink. `scripts/review.mjs`: check plus one picture with all views, a walking pose and head close-ups.
 - `starters/effects/props.js`: worked examples of scene things (palm, umbrella, surfboard, sailboat) for the beach stage.
 - `starters/effects/fx.js`: water, sky, grass, wind, rain and auras for three.js, in one file to copy into a game.

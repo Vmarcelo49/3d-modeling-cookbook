@@ -17,6 +17,7 @@ All builders share one kit (`../scripts/sdfkit.js`), unit, axes and bone names, 
 | `limbs.js` | tentacles, tails, animal legs: tubes with their own bones, instead of legs or added | - | `../human/hybrids.md` |
 | `poses.js` | arm and body poses as clips | - | `../human/hybrids.md` section 3 |
 | `moves.js` | walk, run, jump, attack ... for any person, as clips with settings | - | `../human/movement.md` |
+| `gaits.js` | walk, run, trot, gallop, flight for any animal, as clips with settings | - | `creature/GUIDE.md`, Movements |
 | `parts.js` | simple shapes for added objects | - | the builder's guide, `add` |
 | `cookbook.mjs` | short runnable recipes: limb, garment, skirt, ponytail, eyes, strap; and the mistakes that cost the most time | - | the file itself |
 | `anime-bust/` | one web page with a character editor | - | below |
