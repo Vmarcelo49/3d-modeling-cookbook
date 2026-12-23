@@ -1,18 +1,17 @@
-/* Parametric mannequin that turns the ring tables of the human/*.md guides into a mesh.
- * It is a test bed and one possible starting point. Change the numbers, or ignore it and use another tool.
+/* Realistic or neutral person: the shared body of ../body.js and hands of ../hands.js, with a sculpted head, bare feet or shoes.
+ * Trunk, arms and legs are not defined here: change them with the body sliders, or for every style at once in ../body.js.
  * Unit: 1 = head height (crown to chin). +y up, +z front, feet on y=0, the character's left side is +x. */
 const K = require('../../scripts/sdfkit.js');
+const { makeBody } = require('../body.js'), HANDS = require('../hands.js'), { makeHand } = HANDS;
 const { clamp, mix, smooth, noise, add, vsub, norm, cross, ell, cap, box, uni, sub, loft, tube, project, rgb } = K;
 const { abs, hypot, sqrt, sin, cos, PI, max, min } = Math;
 
 const DEFAULTS = {
   heads: 7.5,        // total height in heads: 7-8 realistic, 8-9 heroic, 5-7 stylized, 2-4 chibi
-  f: 0,              // 0 = male-average frame, 1 = female-average frame, anything between is valid
-  build: 1,          // limb and torso thickness
-  bust: 1,           // only used when f > 0
+  body: { base: 'male' }, // base male | female, type, sliders: see ../body.js or build.mjs --help
+  hands: 'relaxed',  // a pose of ../hands.js, or { L: 'open', R: 'point' }
   arm: 42,           // arm angle away from the body, degrees (90 = T-pose)
   eye: 1, nose: 1, mouth: 1, jaw: 1, // facial feature scale, for stylizing
-  hand: 1, foot: 1,
   hair: 'short',     // short | long | none
   shoes: true,
   skin: '#e2ab88', hairColor: '#4a2f22', iris: '#4a7a8c', top: '#59636e', shorts: '#39414b', shoe: '#c9ced4', sole: '#f1efe9',
@@ -20,7 +19,7 @@ const DEFAULTS = {
 
 // ---------- head: origin at mid height, crown +.5, chin -.5 ----------
 function makeHead(P) {
-  const f = P.f, E = P.eye, N = P.nose, J = P.jaw * mix(1, .93, f), M = P.mouth;
+  const f = P.female ? 1 : 0, E = P.eye, N = P.nose, J = P.jaw * mix(1, .93, f), M = P.mouth;
   const eye = { x: .135 * mix(1, E, .35), y: 0, z: .3 - .055 * (E - 1), r: .053 * E, w: .064 * E, h: .0215 * mix(1, E, 1.5) * mix(1, 1.12, f) };
   const face = loft({ dome: .35, a: [0, -.5, .08], b: [0, .5, .08], side: [1, 0, 0], rings: [
     { t: .05, w: .115 * J, f: .27, k: .1 }, { t: .11, w: .165 * J, f: .305, k: .15 }, { t: .2, w: .222 * J, f: .315, k: .2 },
@@ -72,45 +71,6 @@ function scalp(x, y, z) {
   return smooth(line - .015, line + .02, y + (noise(x * 28 + 9, y * 28, z * 28) - .5) * .03) * (1 - ear * smooth(.26, .3, ax));
 }
 
-// ---------- hand: 1 = wrist to middle fingertip. +y fingers, +z back of hand, +x thumb ----------
-const FINGERS = [ // knuckle x, y ; length from knuckle ; radius ; spread (deg) ; curl
-  [.128, .475, .455, .047, 5, .8], [.038, .49, .51, .049, 1, 1], [-.052, .47, .475, .046, -3, 1.2], [-.136, .425, .375, .04, -8, 1.45]];
-function makeHand(f, grip = 0) { // grip 0 relaxed .. 1 closed around a handle
-  const slim = mix(1, .9, f);
-  const palm = loft({ a: [0, 0, 0], b: [0, 1, 0], side: [1, 0, 0], rings: [
-    { t: -.08, w: .145, f: .095, k: .1 }, { t: .03, w: .15, f: .088, k: .1 }, { t: .15, w: .172, f: .075, k: .1 }, { t: .32, w: .196, f: .064, k: .085, n: 2.5 },
-    { t: .45, w: .192, f: .05, k: .066, n: 2.6, x: -.004 }, { t: .5, w: .165, f: .032, k: .05, n: 2.4 }] });
-  const bones = [];
-  for (const [x, y, L, r, sp, cu] of FINGERS) {
-    let p = [x, y, .004], a = (9 * cu + 62 * grip) * PI / 180; const s = sp * PI / 180, seg = [];
-    [.46, .3, .24].forEach((q, i) => {
-      const d = [sin(s) * cos(a), cos(s) * cos(a), -sin(a)], e = add(p, d, L * q - (i === 2 ? r * .8 : 0));
-      seg.push([p, e, r * slim * [1.03, .95, .9][i], r * slim * [.95, .9, .8][i], d]); p = e; a += ([17, 12, 0][i] * cu + [78, 52, 0][i] * grip) * PI / 180;
-    });
-    bones.push(seg);
-  }
-  const th = [[.085, .1, -.045], [.2, .265, -.075], [.268, .41, -.09], [.306, .505, -.095]], tr = [.068, .054, .05, .04];
-  return (x, y, z) => {
-    x /= slim; let d = palm(x, y, z);
-    d = uni(d, ell(x, y, z, .105, .17, -.06, .075, .14, .055), .05);   // thumb pad
-    d = uni(d, ell(x, y, z, -.115, .2, -.045, .055, .17, .05), .05);   // little finger pad
-    let fg = 1e9;
-    for (const seg of bones) {
-      let e = 1e9;
-      seg.forEach(([a, b, r1, r2], i) => { e = uni(e, cap(x, y, z, ...a, ...b, r1, r2), .008); if (i) e = uni(e, hypot(x - a[0], y - a[1], z - a[2] - r1 * .16) - r1 * .96, .012); });
-      const [a, b, , r2, n] = seg[2], u = norm(cross([1, 0, 0], n)), q = vsub([x, y, z], add(add(b, n, -r2 * .05), u, r2 * .78)); // nail
-      e = uni(e, ell(q[0], K.dot(q, n), K.dot(q, u), 0, 0, 0, r2 * .7, r2 * .85, r2 * .24), .004);
-      e = uni(e, hypot(x - seg[0][0][0], y - seg[0][0][1] + .01, z - .008) - .043, .05); // knuckle
-      fg = min(fg, e);
-    }
-    d = uni(d, fg, .04);
-    let t = cap(x, y, z, ...th[0], ...th[1], tr[0], tr[1]);
-    t = uni(t, cap(x, y, z, ...th[1], ...th[2], tr[1], tr[2]), .02); t = uni(t, cap(x, y, z, ...th[2], ...th[3], tr[2], tr[3]), .02);
-    d = uni(d, t, .045);
-    return d * .95;
-  };
-}
-
 // ---------- foot: 1 = heel to longest toe. origin under the heel's back edge, +z toes, +x outer side ----------
 const footOutline = z => [ // half width, center x (outer +)
   z < .12 ? mix(.085, .125, smooth(-.02, .12, z)) : z < .42 ? mix(.125, .148, smooth(.12, .42, z)) : mix(.148, .19, smooth(.42, .7, z)), .0];
@@ -159,83 +119,47 @@ function makeShoe({ collar = .36 } = {}) {
 
 // ---------- whole figure ----------
 function figure(opts = {}) {
-  const P = { ...DEFAULTS, ...opts }, f = P.f, m = (a, b) => mix(a, b, f);
-  const S = (P.heads - 1) / 6.5, T = S ** .62 * P.build;    // S scales heights, T thickness: short figures keep readable limbs
-  const H = v => v * S, W = v => v * T;
-  const headY = P.heads - .5, head = makeHead(P), neckR = min(W(m(.25, .2)), .3);
-  const rings = [ // height, half width, front, back, center z, roundness
-    [3.52, m(.5, .54), .2, .24, -.05], [3.72, m(.69, .73), .3, m(.43, .47), -.03, 2.2], [3.98, m(.68, .71), .34, m(.4, .44), -.02, 2.2], [4.3, m(.62, .6), .34, .31, 0, 2.2],
-    [4.68, m(.55, .47), m(.34, .3), m(.27, .24), .01, 2.2], [5.08, m(.63, .53), m(.41, .35), m(.35, .3), -.01, 2.3], [5.48, m(.71, .58), m(.44, .38), m(.41, .35), -.03, 2.3],
-    [5.78, m(.7, .58), m(.37, .32), m(.38, .33), -.06, 2.2], [6.0, m(.58, .48), .26, .29, -.09, 2], [6.18, m(.4, .33), .18, .22, -.11, 2]];
-  const torso = loft({ a: [0, 0, 0], b: [0, H(1), 0], side: [1, 0, 0], dome: .6, rings: rings.map(([t, w, F, k, z, n = 2]) => ({ t, w: W(w), f: W(F), k: W(k), z: W(z), n })) });
-  // limbs: axis points, then rings measured along each segment
-  const A = P.arm * PI / 180, ad = [sin(A), -cos(A), 0], sh = [W(m(.8, .69)), H(5.93), W(-.08)], L = S ** .95;
-  const el = add(sh, ad, 1.36 * L), wr = add(add(el, ad, 1.1 * L), [0, 0, .1 * L]);
-  const side = [-ad[1], ad[0], 0].map(v => -v), g = m(1, .82);
-  const R = (list, s) => list.map(([t, w, F, k = F, z = 0, x = 0]) => ({ t, w: W(w * s), f: W(F * s), k: W(k * s), z: W(z * s), x: W(x * s) }));
-  const upper = loft({ a: sh, b: el, side, rings: R([[-.02, .19, .2, .2], [.16, .222, .22, .22], [.36, .19, .2, .2], [.6, .172, .2, .18], [.85, .15, .15, .15], [1, .142, .135, .15]], g) });
-  const fore = loft({ a: el, b: wr, side, rings: R([[-.04, .14, .135, .145], [.2, .175, .165, .15], [.45, .155, .14, .13], [.75, .117, .1, .1], [1.02, .115, .082, .082]], g) });
-  const hip = [W(m(.36, .37)), H(3.72), W(-.04)], kn = [W(m(.3, .27)), H(2.08), W(.0)], an = [W(.26), H(.3), W(-.08)], lg = m(1, .98);
-  const thigh = loft({ a: hip, b: kn, side: [-1, 0, 0], rings: R([[0, .35, .33, .36], [.16, .35, .35, .35], [.45, .3, .33, .29], [.75, .235, .25, .23], [.95, .222, .225, .2], [1.05, .21, .215, .19]], lg) });
-  const shin = loft({ a: kn, b: an, side: [-1, 0, 0], rings: R([[-.05, .215, .22, .19], [.08, .2, .2, .2], [.3, .222, .165, .275], [.5, .19, .15, .225], [.8, .125, .12, .13], [1, .12, .125, .13]], m(1, .95)) });
-  const hs = .8 * P.hand * T / P.build * m(1, .93), hand = makeHand(f);
-  const hy = norm(vsub(wr, el)), hz0 = norm(cross([0, 0, 1], hy)), hz = hz0[0] < 0 ? hz0.map(v => -v) : hz0, hx = cross(hy, hz); // thumb forward, back of hand outward
-  const toHand = (x, y, z) => { const q = [x - wr[0], y - wr[1], z - wr[2]]; return [K.dot(q, hx) / hs, K.dot(q, hy) / hs, K.dot(q, hz) / hs]; };
-  const fs = 1.12 * P.foot * T / P.build * m(1, .93), foot = makeFoot(), shoe = makeShoe(), fo = [an[0], 0, an[2] - .24 * fs], out = 7 * PI / 180, soleY = P.shoes ? .055 * fs : 0;
+  const young = opts.body && { teen: { heads: 7 }, child: { heads: 5.8, eye: 1.2, nose: .85, jaw: .92 } }[opts.body.type]; // larger head, small jaw
+  const P = { ...DEFAULTS, ...young, ...opts }, S = (P.heads - 1) / 6.5, T0 = S ** .62, L = S ** .95; // S scales heights, T0 thickness: short figures keep readable limbs
+  const B = makeBody(P.body, { crotch: 3.52 * S, chin: 6.5 * S, width: T0, ankle: .3 * S, upperArm: 1.36 * L, foreArm: 1.1 * L, stance: 0, detail: 1, hand: .8 * T0, arm: P.arm }), { m, H, W, T, sh, el, wr, hy, hs, hip, kn, an } = B;
+  P.female = B.female; const headY = B.chin + .5, head = makeHead(P), slim = m(1, .9), hand = makeHand(slim);
+  const toHand = (x, y, z) => { const q = [x - wr[0], y - wr[1], z - wr[2]]; return [K.dot(q, B.hx) / hs, K.dot(q, hy) / hs, K.dot(q, B.hz) / hs]; };
+  const fs = 1.12 * B.shape.footSize * T * m(1, .93), foot = makeFoot(), shoe = makeShoe(), fo = [an[0], 0, an[2] - .24 * fs], out = 7 * PI / 180;
   const toFoot = (x, y, z) => { const X = x - fo[0], Z = z - fo[2]; return [(X * cos(out) - Z * sin(out)) / fs, y / fs, (X * sin(out) + Z * cos(out)) / fs]; };
-  const bust = f * P.bust;
   const body = (px, y, z) => {
-    const x = abs(px);
-    let d = torso(x, y, z);
-    d = uni(d, cap(x, y, z, W(.14), H(6.34), W(-.16), W(m(.62, .52)), H(6.05), W(-.12), W(m(.13, .08)), W(.12)), W(.16));  // trapezius slope
-    d = uni(d, ell(x, y, z, W(.3), H(5.55), W(m(.17, .1)), W(m(.37, .3)), H(m(.25, .2)), W(m(.23, .18))), W(.16));           // chest mass
-    d = uni(d, ell(x, y, z, W(.3), H(5.62), W(-.2), W(m(.27, .22)), H(.36), W(m(.2, .16))), W(.14));                         // shoulder blade
-    if (bust > 0) { // teardrop: fuller below, fading up into the chest
-      const c = [W(.27), H(5.42), W(.235)], r = W(.215) * sqrt(bust);
-      d = uni(d, uni(ell(x, y, z, ...c, r, r * .96, r * .95), cap(x, y, z, W(.33), H(5.78), W(.12), c[0], c[1], c[2], W(.08), r * .8), W(.12)), W(.07));
-    }
-    d = uni(d, cap(x, y, z, W(.07), H(6.13), W(.09), W(m(.66, .56)), H(6.12), W(-.02), W(.026)), W(.07));                    // clavicle
-    d = uni(d, ell(x, y, z, W(.31), H(3.72), W(-.24), W(m(.31, .33)), H(.33), W(.27)), W(.1));                              // glutes
-    d = uni(d, cap(x, y, z, 0, H(6.02), W(-.15), 0, headY - .22, -.075, neckR * 1.05, neckR), W(.14));                      // neck
-    d = uni(d, cap(x, y, z, .24, headY - .2, -.09, W(.07), H(6.14), W(.06), .035, W(.04)), .06);                            // sternomastoid
-    let ar = uni(upper(x, y, z), fore(x, y, z), W(.08));
+    const x = abs(px); let ar = B.armF(x, y, z), le = B.legF(x, y, z);
     const h = toHand(x, y, z); if (h[1] > -.3) ar = uni(ar, hand(...h) * hs, .1 * hs * smooth(.25, 0, h[1]) + .004);
-    d = uni(d, ell(x, y, z, sh[0] - W(.04), sh[1] - H(.09), sh[2], W(m(.235, .185)), H(m(.25, .21)), W(m(.24, .19))), W(.16)); // deltoid cap
-    d = uni(d, ar, W(.12));
-    let le = uni(thigh(x, y, z), shin(x, y, z), W(.1));
     if (!P.shoes) { const q = toFoot(x, y, z); if (q[1] < .9) le = uni(le, foot(...q) * fs, .05 * fs); }
     else le = max(le, H(.2) - y);
-    return uni(d, le, W(.06));
+    return uni(uni(B.torso(x, y, z), ar, W(.12)), max(le, B.apart(x, y)), W(.06));
   };
   const hp = (x, y, z) => head.sdf(x, y - headY, z);
   const sdf = (x, y, z) => y > headY - 1.2 ? uni(body(x, y, z), hp(x, y, z), .06) : body(x, y, z);
-  return { P, S, T, H, W, headY, head, sdf, sh, el, wr, hy, hs, hip, kn, an, fs, fo, out, shoe, toHand, toFoot, hand, foot };
+  const rigs = ['L', 'R'].map(s => HANDS.handRig({ o: wr, X: B.hx, Y: hy, Z: B.hz, s: hs, slim }, s)), pose = HANDS.readHands(P.hands, P.hold);
+  return { P, B, S, T, H, W, headY, head, sdf, sh, el, wr, hy, hs, hip, kn, an, fs, fo, out, shoe, toHand, toFoot, hand, foot, rigs, pose };
 }
 
 // ---------- meshes ----------
 function build(opts = {}, q = {}) {
   const F = figure(opts), { P, H, W, headY, sdf, head, fs } = F, quality = q.quality || 1;
   const skin = rgb(P.skin), hair = rgb(P.hairColor), top = rgb(P.top), sh = rgb(P.shorts), lip = K.lerp3(skin, [.62, .25, .24], .5);
-  const bodyColor = (x, y, z) => {
-    const ax = abs(x);
-    if (y > H(4.35) && y < H(6.2) && hypot(ax - F.sh[0], y - F.sh[1], z - F.sh[2]) > W(.33) && ax < W(.8) && hypot(ax, (H(6.32) - y) * .9) > W(.42)) return top; // plain base garment
-    if (y > H(2.95) && y <= H(4.35) && ax < W(.8)) return sh;
-    return skin;
-  };
+  // plain base garment, painted with clean borders: values below 0 are covered
+  const reach = F.sh[0], tips = K.add(F.wr, F.hy, F.hs), arm = (x, y, z) => { const ax = abs(x); return ax > reach && min(F.B.armF(x, y, z), K.cap(ax, y, z, ...F.wr, ...tips, .2 * F.hs, .2 * F.hs)) < min(F.B.torso(x, y, z), F.B.legF(ax, y, z)); }; // arms and hands beside the trunk stay bare
+  const topF = (x, y, z) => { const ax = abs(x); return max(H(4.35) - y, reach * .375 - hypot(ax - reach, y - F.sh[1], z - F.sh[2]), min(W(.42), reach * .56) - hypot(ax, (H(6.32) - y) * .9), y - H(6.2), ax > reach ? .1 : -1); }, shortsF = (x, y, z) => max(H(2.95) - y, y - H(4.35), arm(x, y, z) ? .05 : -1);
   const headColor = (x, y, z) => {
     const Y = y - headY, ax = abs(x);
-    if (Y < -.52) return bodyColor(x, y, z);
+    if (Y < -.52) return skin;
     const h = P.hair === 'none' ? 0 : smooth(.3, .7, scalp(x, Y, z)); if (h > 0) return K.lerp3(skin, hair, h);
     const M = P.mouth, u = ax / (.095 * M), up = -.302 + .03 * (1 - u * u) * (1 - .25 * smooth(.02, 0, ax)), lo = -.302 - .042 * (1 - u * u);
     return z > .3 && u < 1.1 ? K.lerp3(skin, lip, smooth(-.004, .005, min(up - Y, Y - lo))) : skin;
   };
   const parts = [], put = (name, mesh, material) => parts.push({ name, mesh, material });
-  const cut = headY - .62, rx = F.wr[0] + F.hs * 1.05, split = F.wr;
+  const cut = headY - .62, rx = F.wr[0] + F.hs * 1.05, deep = W(.85) * max(1, F.B.shape.belly ** .5, F.B.shape.weight ** .7);
   const isHand = p => { const q = vsub([abs(p[0]), p[1], p[2]], F.wr); return hypot(...q) > F.hs * 1.4 ? -9 : K.dot(q, F.hy); };
   // drop triangles for which test() is false, keeping a small overlap between regions of the same field
   const keep = (m, test) => { const idx = []; for (let i = 0; i < m.idx.length; i += 3) { if ([0, 1, 2].every(k => { const j = 3 * m.idx[i + k]; return test([m.pos[j], m.pos[j + 1], m.pos[j + 2]]); })) idx.push(m.idx[i], m.idx[i + 1], m.idx[i + 2]); } return compact({ ...m, idx }); };
-  const hb = .036 / quality * min(1, F.T), hh = .0115 / quality, hn = .0125 / quality * F.hs / .8;
-  put('body', keep(K.surfaceNets(sdf, { lo: [-rx, -.05, -W(.85)], hi: [rx, cut + hb * 2, W(.85)], h: hb, color: bodyColor }), p => p[1] < cut + hb && isHand(p) < hb));
+  const hb = .036 / quality * min(1, F.T), hh = .0115 / quality, hn = .0125 / max(quality, .9) * F.hs / .8; // hands keep a fine grid, or fingers grow together
+  put('body', K.paint(K.paint(keep(K.surfaceNets(sdf, { lo: [-rx, -.05, -deep], hi: [rx, cut + hb * 2, deep], h: hb, color: () => skin }), p => p[1] < cut + hb && isHand(p) < hb), topF, top), shortsF, sh));
   put('head', K.surfaceNets(sdf, { lo: [-.5, cut - hh * 2, -.62], hi: [.5, headY + .56, .62], h: hh, color: headColor }));
   const tip = add(F.wr, F.hy, F.hs), lo = [0, 1, 2].map(i => min(F.wr[i], tip[i]) - .42 * F.hs), hi = [0, 1, 2].map(i => max(F.wr[i], tip[i]) + .42 * F.hs);
   const hnd = keep(K.surfaceNets(sdf, { lo, hi, h: hn, color: () => skin }), p => isHand(p) > -hb * .6);

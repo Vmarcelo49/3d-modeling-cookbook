@@ -202,7 +202,7 @@
 
   /* decal: a flat 2D shape laid on a surface as its own thin mesh, with an edge that stays crisp at any distance.
    *   shape   2D function; lo, hi its bounds; h cell size     at  (x, y) -> { from, dir }: ray toward the surface
-   *   lift    gap above the surface, negative for below it: stack layers with growing lifts so they do not flicker */
+   *   lift    gap above the surface, negative for below it: stack layers with growing lifts so they do not flicker. May be a function (x, y) */
   function decal(sdf, shape, { lo, hi, h = .01, at = (x, y) => ({ from: [x, y, 2], dir: [0, 0, -1] }), lift = .004, color = [0, 0, 0], reach = 4, depth }) { // depth: leave out points that much further away than the middle one
     const nx = ceil((hi[0] - lo[0]) / h), ny = ceil((hi[1] - lo[1]) / h), flat = [], idx = [], ids = new Map();
     const val = new Float64Array((nx + 1) * (ny + 1)), P = (i, j) => [lo[0] + i * h, lo[1] + j * h];
@@ -221,10 +221,10 @@
     for (const [x, y] of flat) {
       const { from, dir } = at(x, y), d = norm(dir); let s = 0, p = from; // sphere tracing, then a short bisection
       while (s < reach) { const v = sdf(...p); if (v < 1e-4) break; s += max(v * .6, 5e-4); p = add(from, d, s); }
-      far.push(s > limit); pos.push(...add(from, d, s - lift)); col.push(...(typeof color === 'function' ? color(x, y) : color));
+      far.push(s > limit); pos.push(...add(from, d, s - (typeof lift === 'function' ? lift(x, y) : lift))); col.push(...(typeof color === 'function' ? color(x, y) : color));
     }
     const used = []; // drop pieces that missed the surface
-    for (let i = 0; i < idx.length; i += 3) { const t = idx.slice(i, i + 3); if (t.every(v => { if (far[v]) return false; const p = [pos[3 * v], pos[3 * v + 1], pos[3 * v + 2]]; return sdf(...p) < max(lift, 0) * 3 + h; })) used.push(...t); }
+    for (let i = 0; i < idx.length; i += 3) { const t = idx.slice(i, i + 3); if (t.every(v => { if (far[v]) return false; const p = [pos[3 * v], pos[3 * v + 1], pos[3 * v + 2]]; return sdf(...p) < (typeof lift === 'function' ? .02 : max(lift, 0)) * 3 + h; })) used.push(...t); }
     return cull({ pos, nor: vertexNormals(pos, used), col, idx: used }, () => false); // without the points that missed
   }
 
@@ -447,10 +447,17 @@
     return { joints, weights };
   }
 
+  // skin for a piece that follows one bone completely. bones: the list given to toGLB, name: of the bone
+  function rigid(m, bones, name) {
+    const j = bones.findIndex(b => b.name === name), n = m.pos.length / 3; if (j < 0) throw new Error(`no bone "${name}". Bones: ${bones.map(b => b.name).join(', ')}`);
+    return { joints: Array.from({ length: n * 4 }, (_, i) => i % 4 ? 0 : j), weights: Array.from({ length: n * 4 }, (_, i) => i % 4 ? 0 : 1) };
+  }
+
   // ---------- GLB export ----------
-  /* toGLB([{name, mesh, material:{color,roughness,metallic,doubleSided,unlit}, skin:{joints,weights}}], {bones, scale}) -> Uint8Array
-   * Vertex colors are taken as sRGB 0..1 and stored linear, as glTF requires. scale converts your units to meters. */
-  function toGLB(parts, { bones, scale = 1 } = {}) {
+  /* toGLB([{name, mesh, material:{color,roughness,metallic,doubleSided,unlit}, skin:{joints,weights}}], {bones, scale, clips}) -> Uint8Array
+   * Vertex colors are taken as sRGB 0..1 and stored linear, as glTF requires. scale converts your units to meters.
+   * clips: [{name, tracks: [{bone, times: [seconds], values: [x, y, z, w, ...]}]}] bone turns, relative to the parent. All bones rest unturned. */
+  function toGLB(parts, { bones, scale = 1, clips = [] } = {}) {
     const views = [], acc = [], chunks = []; let size = 0;
     const put = (arr, type, comp, target, mm) => {
       const b = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength), pad = (4 - b.length % 4) % 4;
@@ -487,6 +494,10 @@
       (group ? g.nodes[groups[group]].children : g.scenes[0].nodes).push(g.nodes.length);
       g.nodes.push({ name, mesh: g.meshes.length - 1, ...(bones && skin && { skin: 0 }) });
     }
+    if (bones && clips.length) { // equal time lists and equal values are stored once: pose libraries repeat a lot
+      const seen = new Map(), once = (a, type) => { const k = type + a.map(v => v.toFixed(5)).join(); if (!seen.has(k)) seen.set(k, put(new Float32Array(a), type, 5126, 0, type === 'SCALAR' ? { min: [min(...a)], max: [max(...a)] } : {})); return seen.get(k); };
+      g.animations = clips.map(c => { const an = { name: c.name, samplers: [], channels: [] }; for (const t of c.tracks) { const node = bones.findIndex(b => b.name === t.bone); if (node < 0) throw new Error('clip ' + c.name + ': unknown bone ' + t.bone); an.channels.push({ sampler: an.samplers.length, target: { node, path: 'rotation' } }); an.samplers.push({ input: once(t.times, 'SCALAR'), output: once(t.values, 'VEC4'), interpolation: 'LINEAR' }); } return an; });
+    }
     g.accessors = acc; g.bufferViews = views; g.buffers = [{ byteLength: size }];
     let j = new TextEncoder().encode(JSON.stringify(g)); const jp = (4 - j.length % 4) % 4;
     const out = new Uint8Array(12 + 8 + j.length + jp + 8 + size), dv = new DataView(out.buffer);
@@ -498,5 +509,5 @@
   }
 
   const rgb = h => { if (typeof h !== 'string' || !/^#[0-9a-f]{6}$/i.test(h)) throw new Error(`a color must look like '#e8a050', but got ${JSON.stringify(h)}`); return [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255); };
-  return { clamp, mix, smooth, hash, noise, add, vsub, dot, cross, norm, lerp3, ell, cap, egg, box, rod, uni, sub, int, loft, surfaceNets, project, curve, tube, S2, decal, paint, trim, cull, thicken, sheet, bendNormals, outline, vertexNormals, merge, mirrorX, place, stats, simplify, autoWeights, toGLB, rgb };
+  return { clamp, mix, smooth, hash, noise, add, vsub, dot, cross, norm, lerp3, ell, cap, egg, box, rod, uni, sub, int, loft, surfaceNets, project, curve, tube, S2, decal, paint, trim, cull, thicken, sheet, bendNormals, outline, vertexNormals, merge, mirrorX, place, stats, simplify, autoWeights, rigid, toGLB, rgb };
 });

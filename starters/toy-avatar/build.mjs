@@ -11,6 +11,8 @@ import { fileURLToPath } from 'node:url';
 import K from '../../scripts/sdfkit.js';
 import A from './avatar.js';
 import cast from './cast.js';
+import template from './template.js';
+import { fresh } from '../../scripts/fresh.mjs';
 const here = dirname(fileURLToPath(import.meta.url)), fail = m => { console.error('BUILD STOPPED: ' + m); process.exit(1); };
 if (process.argv.includes('--help')) { console.log(Object.entries(A.OPTIONS).map(([k, v]) => k + (v ? ': ' + Object.keys(v).join(' | ') : '')).join('\n') + `\npose: ${A.POSES.join(' | ')} | [[angle, bend], [angle, bend]]\nadd items: ${Object.keys(A.ITEMS).join(', ')}\nMeaning: GUIDE.md`); process.exit(0); }
 const o = {}, pos = []; for (let i = 2, a = process.argv; i < a.length; i++) if (a[i].startsWith('--')) { const v = a[++i]; o[a[i - 1].slice(2)] = v === 'true' ? true : v === 'false' ? false : v !== '' && !isNaN(v) ? +v : v; } else pos.push(a[i]);
@@ -26,4 +28,5 @@ try { parts = who.flatMap((n, i) => {
 } catch (e) { fail(/^(Type|Reference|Range)Error/.test(e.name) ? e.stack.split('\n').slice(0, 4).join('\n') : e.message); }
 writeFileSync(out, K.toGLB(parts, { bones, scale: tall / 2.1 / (solo ? list[who[0]].size || 1 : 1) })); if (solo) console.log(`final height ${tall.toFixed(2)} m to the top of the head`);
 console.log(who.join(), parts.map(p => p.name + ' ' + p.mesh.idx.length / 3).join(', '));
-if (review) process.stdout.write(spawnSync(process.execPath, [join(here, '../../scripts/review.mjs'), out], { encoding: 'utf8' }).stdout);
+if (own) { const t = fresh(list.me, { template, ...cast }); if (t) console.log(t); }
+if (review) process.stdout.write(spawnSync(process.execPath, [join(here, '../../scripts/review.mjs'), out, '--mitten', '1'], { encoding: 'utf8' }).stdout);

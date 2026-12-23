@@ -1,18 +1,19 @@
 #!/usr/bin/env node
 /* One command after every build: checks the file and draws one picture with everything worth looking at.
- *   node review.mjs model.glb [review.png] [--style toon|clay|color] [--static 1] [--extra q@hand.R,front@foot.L]
- * Rows: whole body, body in a walking pose, close-ups of the head. Then open the picture and answer the questions printed below it. */
+ *   node review.mjs model.glb [review.png] [--style toon|clay|color] [--static 1] [--extra q@hand.R,front@foot.L] [--mitten 1: hands without fingers are wanted]
+ * Rows: whole body, body in a walking pose, close-ups of the head, for people also the hands (the last one as a fist, from the clip in the file). A clip "pose|..." in the file is shown too; a person without legs gets views from above and below. Then open the picture and answer the questions printed below it. */
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const pos = [], o = { style: 'toon' }; for (let i = 2, a = process.argv; i < a.length; i++) a[i].startsWith('--') ? o[a[i].slice(2)] = a[++i] : pos.push(a[i]);
 if (!pos[0]) { console.error('usage: node review.mjs model.glb [review.png]'); process.exit(2); }
-const here = dirname(fileURLToPath(import.meta.url)), out = pos[1] || pos[0].replace(/\.glb$/i, '') + '-review.png', b = readFileSync(pos[0]), g = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12))), rig = !!g.skins, person = (g.nodes || []).some(n => n.name === 'head'), beast = (g.nodes || []).some(n => /^(hindpaw|forepaw)/.test(n.name || ''));
+const here = dirname(fileURLToPath(import.meta.url)), out = pos[1] || pos[0].replace(/\.glb$/i, '') + '-review.png', b = readFileSync(pos[0]), g = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12))), rig = !!g.skins, clips = (g.animations || []).map(a => a.name), bone = n => (g.nodes || []).some(k => k.name === n), hands = bone('index1.L') && bone('index1.R'), person = (g.nodes || []).some(n => n.name === 'head'), beast = (g.nodes || []).some(n => /^(hindpaw|forepaw)/.test(n.name || ''));
 const kind = o.kind || (beast ? 'creature' : person ? 'person' : 'prop');
-const views = kind === 'weapon' ? ['q', 'side', 'front', 'qback', 'back', 'top', 'below', 'scale'] : ['front', 'q', 'side', 'back', ...(rig && person ? ['front@pose', 'q@pose', 'scale', 'qback@head'] : ['qback', 'top', 'below', 'scale']), ...(person ? ['front@head', 'q@head', 'side@head', 'back@head'] : []), ...(o.extra ? o.extra.split(',') : [])];
+const poses = clips.filter(c => c.startsWith('pose|')), legless = person && !beast && rig && !bone('thigh.L') && !bone('shin.L');
+const views = kind === 'weapon' ? ['q', 'side', 'front', 'qback', 'back', 'top', 'below', 'scale'] : ['front', 'q', 'side', 'back', ...(rig && person ? [...(poses[0] ? ['front@' + poses[0], legless ? 'q@' + poses[0] : 'q@pose'] : legless ? ['q@head', 'qback'] : ['front@pose', 'q@pose']), 'scale', 'qback@head'] : ['qback', 'top', 'below', 'scale']), ...(person ? ['front@head', 'q@head', 'side@head', 'back@head'] : []), ...(person && !beast && hands ? ['front@hand.R', 'back@hand.R', 'front@hand.L', clips.includes('hand.L|fist') ? 'front@hand.L@hand.L|fist' : 'back@hand.L'] : []), ...(legless ? ['top', 'below', 'qback', poses[1] ? 'q@' + poses[1] : 'side@hand.R'] : []), ...(o.extra ? o.extra.split(',') : [])];
 const run = (f, a) => spawnSync(process.execPath, [join(here, f), ...a], { encoding: 'utf8' });
-const c = run('check.mjs', [pos[0], ...(o.static || /weapon|vehicle|prop|building/.test(kind) ? ['--static', '1'] : []), '--kind', kind, ...(kind === 'weapon' ? ['--held', '1'] : []), ...(o.max ? ['--max', o.max] : [])]); process.stdout.write(c.stdout + c.stderr);
+const c = run('check.mjs', [pos[0], ...(o.static || /weapon|vehicle|prop|building/.test(kind) ? ['--static', '1'] : []), '--kind', kind, ...(kind === 'weapon' ? ['--held', '1'] : []), ...(o.max ? ['--max', o.max] : []), ...(o.mitten ? ['--mitten', '1'] : [])]); process.stdout.write(c.stdout + c.stderr);
 const p = run('preview.mjs', [pos[0], out, '--style', o.style, '--views', views.join(), '--cols', '4', '--size', o.size || '430', '--person', o.person || '1.65']); if (p.status) { process.stdout.write(p.stdout + p.stderr); process.exit(p.status); }
 const last = 'Colors. YES if you can name one main, one second, one accent, and light and dark parts lie next to each other.', words = 'Go through the request word by word. YES if each named item is visible in the first row without zooming.';
 const size = 'Size, view "scale". YES if the model has a believable size next to the gray person and the door (table: core/scale.md).';
@@ -23,11 +24,13 @@ const ASK = {
 4. Hair or top, "side" and "back". YES if there are separate large shapes with volume; NO for a smooth helmet or a flat strip.
 5. Arms, legs, torso. YES if each gets thicker and thinner along its length; NO for tubes or boxes.
 6. Pose row. YES if clothes and objects moved with the body and held objects stay in the hand.
-7. Colors. YES if you can name one main, one second, one accent, and the accent appears in at least three places.
-8. ${size}`,
+7. Head row. YES if nose, lips and chin make a clear profile in "side", at least one eye shows there, brows and ears (or hair over them) are present, and a neck clearly narrower than the head carries it; NO for an egg with painted eyes, hair over the eyes, or a head sunk into the shoulders.
+8. Hands. YES if five separate fingers and a thumb on the inner side are visible, held objects lie inside the fist, and the fist closes. An empty stiff hand on an acting character is a NO: choose a pose (human/hands.md).
+9. Colors. YES if you can name one main, one second, one accent, and the accent appears in at least three places.
+10. ${size}`,
   creature: `1. Squint at "side". YES if a stranger would name this animal from the outline alone; NO if it could be another one (then: muzzle length, ears, neck, tail).
 2. ${words}
-3. Legs in "side". YES if front and hind legs bend differently, stand under the body and end in clear feet.
+3. Legs in "side". YES if front and hind legs bend differently, the hind knee points forward, its heel lies straight below the end of the rump and the foot under the heel; NO if the rump hangs over the legs like a shelf.
 4. Head row. YES if eyes sit symmetrically on the surface, nothing floats, and the expression fits the request.
 5. Markings. YES if their borders are smooth and continue over chest, belly and legs without torn patches.
 6. Ears, horns, wings, hair. YES if each grows out of the body at a thick root.
@@ -57,6 +60,8 @@ const ASK = {
 4. YES if edges catch light and there are large, medium and small shapes.
 5. ${last}
 6. ${size}` };
+if (legless) ASK.person = ASK.person.replace('5. Arms, legs, torso.', '5. Arms, torso, limbs.').replace('6. Pose row.', '6. Views with a pose.') + `
+11. Limbs instead of legs, "top" and "below". YES if each leaves the body at a thick root without a gap or a step, gets thinner toward the end, rests on the ground (or floats on purpose) and does not pass through its neighbor.`;
 if (!ASK[kind]) { console.error(`--kind ${kind} unknown. Available: ${Object.keys(ASK).join(', ')}`); process.exit(2); }
-console.log(`\nLOOK at ${out} and answer honestly, then fix every "no" (largest first) and build again:\n${ASK[kind]}\nFinish only after a round in which all answers are yes, or tell the user which are not.`);
+console.log(`\nLOOK at ${out} and answer honestly, then fix every "no" (largest first) and build again:\n${ASK[kind]}\nOne "no" means: not finished. Fix it, build, look again. Hand over with an open "no" only after five rounds, and then name each one to the user.`);
 process.exit(c.status);

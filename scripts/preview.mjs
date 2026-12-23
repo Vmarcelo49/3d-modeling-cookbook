@@ -7,26 +7,25 @@
  * --pose "upperarm.L:0,0,-60;shin.L:50,0,0" rotates bones (degrees, added to the bind pose) to check deformation.
  * A view can carry a close-up and a pose: front@head, q@hand.L (any bone), q@pose, front@head@pose. @pose uses --pose, or a walking pose if none is given;
  *   without any @pose view, --pose applies to all of them. Example: --views front,q,side,back,front@head,q@pose
+ * side@ a bone of the right half (.R) looks from the right, so the body does not hide it.
+ * A tag with "|" is an animation clip of the file, shown at its end: front@hand.R@hand.R|fist, q@hand.R|point. --clip "hand.R|fist" shows it in every view without a tag.
  * The view "scale" shows the front next to a gray person (--person 1.65, height in meters) and a door frame of fitting size.
  * --with b.glb,c.glb puts more models beside the first one, all in true size: use it to compare characters, vehicles and buildings.
  * --focus frames a cube of that size around a point (same units as the file) for close-ups.
- * Needs Chrome, Edge or Chromium. three.js r128 comes from a CDN unless --three points to local copies. */
+ * Needs Chrome, Edge, Chromium or Brave (found by browser.mjs, also Playwright and Puppeteer downloads). three.js r128 comes from a CDN unless --three points to local copies. */
 import { readFileSync, writeFileSync, existsSync, mkdtempSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { findBrowser } from './browser.mjs';
 
 const pos = [], opt = { style: 'clay', views: 'front,q,side,back,top,below' };
 for (let i = 2, a = process.argv; i < a.length; i++) a[i].startsWith('--') ? opt[a[i].slice(2)] = a[++i] : pos.push(a[i]);
 if (!pos[0]) { console.error('usage: node preview.mjs model.glb [out.png] [--style clay|toon|wire|silhouette|color] [--views ...] [--focus x,y,z,size]'); process.exit(2); }
 const out = resolve(pos[1] || pos[0].replace(/\.glb$/i, '') + '.png');
 
-const browser = [opt.browser, process.env.CHROME_PATH,
-  'C:/Program Files/Google/Chrome/Application/chrome.exe', 'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/usr/bin/google-chrome', '/usr/bin/chromium', '/usr/bin/chromium-browser'].find(p => p && existsSync(p));
+const browser = findBrowser(opt.browser);
 if (!browser) { console.error('No Chrome/Edge/Chromium found. Pass --browser <path>, or tell the user the visuals were not checked.'); process.exit(3); }
 
 // keep three.js in the temp folder after the first run: faster, and safe when several previews run at once
@@ -39,7 +38,7 @@ const views = opt.views.split(','), cols = +opt.cols || Math.min(3, views.length
 
 const more = (opt.with ? opt.with.split(',') : []).map(f => readFileSync(f).toString('base64'));
 const page = `<!doctype html><head><meta charset=utf-8><style>body{margin:0;background:#dfe3e8;font:14px sans-serif}b{position:absolute;color:#345}</style><title>loading</title></head><body>${lib}<script>
-const views=${JSON.stringify(views)},style=${JSON.stringify(opt.style)},focus=${JSON.stringify(opt.focus ? opt.focus.split(',').map(Number) : null)},pose=${JSON.stringify(opt.pose || '')},live=${/\.html$/i.test(out)},person=${+opt.person || 1.65},more=${JSON.stringify(more)},S=${S},cols=${cols},rows=${rows};
+const views=${JSON.stringify(views)},style=${JSON.stringify(opt.style)},focus=${JSON.stringify(opt.focus ? opt.focus.split(',').map(Number) : null)},pose=${JSON.stringify(opt.pose || '')},clip=${JSON.stringify(opt.clip || '')},live=${/\.html$/i.test(out)},person=${+opt.person || 1.65},more=${JSON.stringify(more)},S=${S},cols=${cols},rows=${rows};
 const bin=Uint8Array.from(atob("${readFileSync(pos[0]).toString('base64')}"),c=>c.charCodeAt(0));
 const die=e=>{console.log('PREVIEW FAILED: '+(e&&e.message||e));document.body.innerHTML='<h1>PREVIEW FAILED: '+(e&&e.message||e)+'</h1>'};
 addEventListener('error',e=>die(e.message));
@@ -57,16 +56,22 @@ try{const others=Promise.all(more.map(m=>new Promise((ok,no)=>new THREE.GLTFLoad
  const scene=new THREE.Scene(),r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
  r.setSize(S*cols,S*rows);r.setClearColor(0xdfe3e8);r.outputEncoding=style==='toon'?THREE.LinearEncoding:THREE.sRGBEncoding;document.body.append(r.domElement);
  g.scene.updateMatrixWorld(true);const spots={};{const bb=new THREE.Box3().setFromObject(g.scene),h=bb.max.y-bb.min.y,mid=bb.getCenter(new THREE.Vector3());spots[' ']=()=>[mid,h];
-  spots.head=[new THREE.Vector3(mid.x,bb.max.y-h*.09,mid.z),h*.24];g.scene.traverse(o=>{if(!o.isBone)return;const p=o.getWorldPosition(new THREE.Vector3());if(o.name==='head'){let top=-1e9;g.scene.traverse(s=>{if(!s.isSkinnedMesh)return;const i=s.skeleton.bones.indexOf(o),J=s.geometry.attributes.skinIndex,W=s.geometry.attributes.skinWeight,P=s.geometry.attributes.position;for(let v=0;v<P.count;v++)if((J.getX(v)===i&&W.getX(v)>.6))top=Math.max(top,P.getY(v))});const k=(top>p.y?top:bb.max.y)-p.y;if(k>0)spots.head=[new THREE.Vector3(p.x,p.y+k*.42,p.z),k*1.75];let beast=false;g.scene.traverse(s=>{if(s.isBone&&/^(hindpaw|forepaw)/.test(s.name))beast=true});if(beast){const B=new THREE.Box3(),v3=new THREE.Vector3();g.scene.traverse(s=>{if(!s.isSkinnedMesh)return;const i=s.skeleton.bones.indexOf(o),a=s.geometry.attributes;for(let v=0;v<a.position.count;v++)if(a.skinIndex.getX(v)===i&&a.skinWeight.getX(v)>.9)B.expandByPoint(v3.fromBufferAttribute(a.position,v))});const z=B.getSize(new THREE.Vector3());spots.head=[B.getCenter(new THREE.Vector3()),Math.max(z.x,z.y,z.z)*1.25]}}else spots[o.name]=[p,h*.2]})}
- const split=views.some(v=>v.includes('@pose')),setPose=(pose,loose)=>{const at=n=>{let p=null;n=THREE.PropertyBinding.sanitizeNodeName(n);g.scene.traverse(o=>{if(o.isBone&&o.name===n)p=o.getWorldPosition(new THREE.Vector3())});return p},busy=s=>{const a=at('forearm.'+s),b=at('hand.'+s);return a&&b&&b.z-a.z>.45*a.distanceTo(b)},keep=loose?['L','R'].filter(busy):[]; // arms already bent to hold something stay as they are
- for(const q of pose.split(';').filter(Boolean)){const [n,v]=q.split(':');if(keep.some(s=>n==='upperarm.'+s||n==='forearm.'+s))continue;const k=THREE.PropertyBinding.sanitizeNodeName(n.trim());let b=null;g.scene.traverse(o=>{if(o.isBone&&o.name===k)b=o});if(!b){if(loose)continue;die('no bone named '+n);return}
-  v.split(',').forEach((a,i)=>{b.rotation['xyz'[i]]+=a*Math.PI/180})}
- g.scene.updateMatrixWorld(true);
+  spots.head=[new THREE.Vector3(mid.x,bb.max.y-h*.09,mid.z),h*.24];g.scene.traverse(o=>{if(!o.isBone)return;const p=o.getWorldPosition(new THREE.Vector3());if(o.name==='head'){let top=-1e9;g.scene.traverse(s=>{if(!s.isSkinnedMesh)return;const i=s.skeleton.bones.indexOf(o),J=s.geometry.attributes.skinIndex,W=s.geometry.attributes.skinWeight,P=s.geometry.attributes.position;for(let v=0;v<P.count;v++)if((J.getX(v)===i&&W.getX(v)>.6))top=Math.max(top,P.getY(v))});const k=(top>p.y?top:bb.max.y)-p.y;if(k>0)spots.head=[new THREE.Vector3(p.x,p.y+k*.42,p.z),k*1.75];let beast=false;g.scene.traverse(s=>{if(s.isBone&&/^(hindpaw|forepaw)/.test(s.name))beast=true});if(beast){const B=new THREE.Box3(),v3=new THREE.Vector3();g.scene.traverse(s=>{if(!s.isSkinnedMesh)return;const i=s.skeleton.bones.indexOf(o),a=s.geometry.attributes;for(let v=0;v<a.position.count;v++)if(a.skinIndex.getX(v)===i&&a.skinWeight.getX(v)>.9)B.expandByPoint(v3.fromBufferAttribute(a.position,v))});const z=B.getSize(new THREE.Vector3());spots.head=[B.getCenter(new THREE.Vector3()),Math.max(z.x,z.y,z.z)*1.25]}}else if(/^hand[LR]$/.test(o.name)){const c=new THREE.Vector3();let n=0;o.children.forEach(k=>{if(k.isBone&&!/^thumb/.test(k.name)){c.add(k.getWorldPosition(new THREE.Vector3()));n++}});spots[o.name]=n?[p.clone().lerp(c.multiplyScalar(1/n),.95),h*.15]:[p,h*.2]}else spots[o.name]=[p,h*.2]})}
+ const rest={},there={},noted=t=>{there[t]={};g.scene.traverse(o=>{if(o.isBone)there[t][o.name]=o.matrixWorld.clone()})};g.scene.traverse(o=>{if(o.isBone)rest[o.name]=o.matrixWorld.clone()}); // close-ups follow a bone into its pose
+ // states: every pose starts from the untouched file, so clips and walking pose can stand side by side in one picture
+ g.scene.traverse(o=>{if(o.isBone)o.userData.q0=o.quaternion.clone();if(o.isSkinnedMesh)o.userData.g0=o.geometry});
+ const reset=()=>g.scene.traverse(o=>{if(o.isBone)o.quaternion.copy(o.userData.q0);if(o.isSkinnedMesh)o.geometry=o.userData.g0});
+ const setClip=n=>{const a=(g.animations||[]).find(a=>a.name===n);if(!a){die('no clip named '+n+'. Clips: '+((g.animations||[]).map(a=>a.name).join(', ')||'none'));return}for(const t of a.tracks){const [b,k]=t.name.split('.');if(k!=='quaternion')continue;g.scene.traverse(o=>{if(o.isBone&&o.name===b)o.quaternion.fromArray(t.values,t.values.length-4)})}bend()};
+ const bend=()=>{g.scene.updateMatrixWorld(true);
  g.scene.traverse(o=>{if(!o.isSkinnedMesh)return;o.skeleton.update();const p=o.geometry.attributes.position,t=new THREE.Vector3(),w=[];
   const n=o.geometry.attributes.normal,J=o.geometry.attributes.skinIndex,W=o.geometry.attributes.skinWeight,nn=[],m=new THREE.Matrix4(),d=new THREE.Vector3(),s=new THREE.Vector3(); // keep hand-edited normals: rotate them with the bones
   for(let i=0;i<p.count;i++){o.boneTransform(i,t);w.push(t.x,t.y,t.z);s.set(0,0,0);for(const k of ['getX','getY','getZ','getW']){const j=J[k](i),q=W[k](i);if(!q)continue;m.multiplyMatrices(o.skeleton.bones[j].matrixWorld,o.skeleton.boneInverses[j]);s.addScaledVector(d.fromBufferAttribute(n,i).transformDirection(m),q)}s.normalize();nn.push(s.x,s.y,s.z)}
-  o.geometry=o.geometry.clone();o.geometry.setAttribute('position',new THREE.Float32BufferAttribute(w,3));o.geometry.setAttribute('normal',new THREE.Float32BufferAttribute(nn,3))})};
- if(pose&&!split)setPose(pose);g.scene.updateMatrixWorld(true);
+  o.geometry=o.geometry.clone();o.geometry.boundingBox=o.geometry.boundingSphere=null;o.geometry.setAttribute('position',new THREE.Float32BufferAttribute(w,3));o.geometry.setAttribute('normal',new THREE.Float32BufferAttribute(nn,3))})};
+ const split=views.some(v=>v.includes('@pose')),setPose=(pose,loose)=>{const at=n=>{let p=null;n=THREE.PropertyBinding.sanitizeNodeName(n);g.scene.traverse(o=>{if(o.isBone&&o.name===n)p=o.getWorldPosition(new THREE.Vector3())});return p},busy=s=>{const a=at('forearm.'+s),b=at('hand.'+s);return a&&b&&b.z-a.z>.45*a.distanceTo(b)},keep=loose?['L','R'].filter(busy):[]; // arms already bent to hold something stay as they are
+ for(const q of pose.split(';').filter(Boolean)){const [n,v]=q.split(':');if(keep.some(s=>n==='upperarm.'+s||n==='forearm.'+s))continue;const k=THREE.PropertyBinding.sanitizeNodeName(n.trim());let b=null;g.scene.traverse(o=>{if(o.isBone&&o.name===k)b=o});if(!b){if(loose)continue;die('no bone named '+n);return}
+  v.split(',').forEach((a,i)=>{b.rotation['xyz'[i]]+=a*Math.PI/180})}
+ bend()};
+ if(pose&&!split)setPose(pose);if(clip)setClip(clip);g.scene.updateMatrixWorld(true);
  const box=new THREE.Box3().setFromObject(g.scene),c=box.getCenter(new THREE.Vector3()),z=box.getSize(new THREE.Vector3());let size=Math.max(z.x,z.y,z.z)*1.08;
  if(focus){c.set(focus[0],focus[1],focus[2]);size=focus[3]}
  let own=false;g.scene.traverse(o=>{if(/outline/i.test(o.name))own=true}); // the file brings its own contour
@@ -98,15 +103,16 @@ try{const others=Promise.all(more.map(m=>new Promise((ok,no)=>new THREE.GLTFLoad
   el.onpointermove=e=>{if(!last)return;ry-=(e.clientX-last[0])*.008;rx=Math.max(-1.4,Math.min(1.4,rx+(e.clientY-last[1])*.006));last=[e.clientX,e.clientY]};
   el.addEventListener('wheel',e=>{e.preventDefault();zoom=Math.max(.25,Math.min(2,zoom*(1+e.deltaY*.001)))},{passive:false});
   (function loop(){if(spin)ry+=.004;draw();requestAnimationFrame(loop)})();document.title='3D preview';return}
- const scenes={rest:scene};if(views.includes('scale')){scenes.scale=new THREE.Scene();fill(scenes.scale)}if(split){let beast=false;g.scene.traverse(o=>{if(o.isBone&&/^(hindpaw|forepaw)/.test(o.name))beast=true});setPose(pose||(beast?TROT:WALK),!pose);const s2=scenes.pose=new THREE.Scene();fill(s2)}
+ const scenes={rest:scene},boxes={};if(views.includes('scale')){scenes.scale=new THREE.Scene();fill(scenes.scale)}
+ for(const v of views)for(const t of v.split('@').slice(1))if(t.includes('|')&&!scenes[t]){reset();setClip(t);noted(t);fill(scenes[t]=new THREE.Scene());boxes[t]=box.clone().union(new THREE.Box3().setFromObject(scenes[t]))}if(split){reset();let beast=false;g.scene.traverse(o=>{if(o.isBone&&/^(hindpaw|forepaw)/.test(o.name))beast=true});setPose(pose||(beast?TROT:WALK),!pose);noted('pose');const s2=scenes.pose=new THREE.Scene();fill(s2)}
  let sbox=null;if(views.includes('scale')){const s=scenes.scale,p=person,x=box.min.x-p*.38,x2=x-p*.78,y=box.min.y,Z=box.max.z,gray=toon(new THREE.Color(.34,.36,.4),false,THREE.FrontSide,0),put=(G,a,b,c,e)=>{const m=new THREE.Mesh(G,gray);m.position.set(a,b,c);if(e)m.rotation.z=e;s.add(m)}; // gray person and door frame
   put(new THREE.SphereGeometry(p*.068,20,14),x,y+p*.93,Z);put(new THREE.CylinderGeometry(p*.028,p*.03,p*.06,12),x,y+p*.845,Z);{const G=new THREE.CylinderGeometry(p*.115,p*.085,p*.34,18);G.scale(1,1,.62);put(G,x,y+p*.66,Z)}{const G=new THREE.SphereGeometry(p*.1,18,12);G.scale(1,.7,.7);put(G,x,y+p*.5,Z)}for(const k of [1,-1]){put(new THREE.CylinderGeometry(p*.05,p*.03,p*.49,12),x+k*p*.05,y+p*.255,Z);put(new THREE.BoxGeometry(p*.06,p*.035,p*.14),x+k*p*.05,y+p*.0175,Z+p*.03);put(new THREE.CylinderGeometry(p*.026,p*.02,p*.42,10),x+k*p*.145,y+p*.61,Z,k*.13)}
   const dw=p*.64,dh=p*1.3,f=p*.045;for(const k of [1,-1])put(new THREE.BoxGeometry(f,dh+f,f),x2+k*(dw+f)/2,y+(dh+f)/2,Z);put(new THREE.BoxGeometry(dw+2*f,f,f),x2,y+dh+f/2,Z);sbox=box.clone();sbox.expandByPoint(new THREE.Vector3(x2-dw*.6,y+dh+f,Z))}
- views.forEach((v,i)=>{const tag=v.split('@'),posed=tag.includes('pose'),spot=tag.slice(1).find(t=>t!=='pose'),scene=scenes[posed?'pose':tag[0]==='scale'?'scale':'rest'],keep=[c.clone(),size];v=tag[0];if(v==='scale')sbox.getCenter(c);scene.add(rig);scene.add(sky);
-  if(spot){let s=spots[THREE.PropertyBinding.sanitizeNodeName(spot)];if(!s)return die('no bone named '+spot);if(posed)g.scene.traverse(o=>{if(o.isBone&&o.name===THREE.PropertyBinding.sanitizeNodeName(spot)){const p=o.getWorldPosition(new THREE.Vector3());s=[spot==='head'?p.setY(p.y+s[1]*.24):p,s[1]]}});c.copy(s[0]);size=s[1]}
-  const d=new THREE.Vector3(...(D[v]||D.front)).normalize(),cam=new THREE.PerspectiveCamera(20,1,size*.05,size*20);
+ views.forEach((v,i)=>{const tag=v.split('@'),posed=tag.includes('pose'),state=tag.find(t=>t.includes('|')),spot=tag.slice(1).find(t=>t!=='pose'&&t!==state),scene=scenes[state||(posed?'pose':tag[0]==='scale'?'scale':'rest')],keep=[c.clone(),size];v=tag[0];if(v==='scale')sbox.getCenter(c);scene.add(rig);scene.add(sky);
+  if(spot){let s=spots[THREE.PropertyBinding.sanitizeNodeName(spot)];if(!s)return die('no bone named '+spot);const n=THREE.PropertyBinding.sanitizeNodeName(spot),q=there[state||(posed?'pose':'')];if(q&&q[n]&&rest[n])s=[s[0].clone().applyMatrix4(rest[n].clone().invert()).applyMatrix4(q[n]),s[1]];c.copy(s[0]);size=s[1]}
+  const d=new THREE.Vector3(...(v==='side'&&/[.]?R$/.test(spot||'')?D.left:D[v]||D.front)).normalize(),cam=new THREE.PerspectiveCamera(20,1,size*.05,size*20);
   cam.position.copy(c).addScaledVector(d,size/2/Math.tan(Math.PI/18)*1.06);cam.lookAt(c);cam.updateMatrixWorld();
-  if(!spot&&!focus)for(let k=0;k<3;k++){let m=0;for(let q=0;q<8;q++){const p=(b=>new THREE.Vector3(q&1?b.max.x:b.min.x,q&2?b.max.y:b.min.y,q&4?b.max.z:b.min.z))(v==='scale'?sbox:box).project(cam);m=Math.max(m,Math.abs(p.x),Math.abs(p.y))}cam.position.sub(c).multiplyScalar(Math.max(.2,m*1.06)).add(c);cam.updateMatrixWorld()} // fill the frame
+  if(!spot&&!focus)for(let k=0;k<3;k++){let m=0;for(let q=0;q<8;q++){const p=(b=>new THREE.Vector3(q&1?b.max.x:b.min.x,q&2?b.max.y:b.min.y,q&4?b.max.z:b.min.z))(v==='scale'?sbox:boxes[state]||box).project(cam);m=Math.max(m,Math.abs(p.x),Math.abs(p.y))}cam.position.sub(c).multiplyScalar(Math.max(.2,m*1.06)).add(c);cam.updateMatrixWorld()} // fill the frame
   rig.quaternion.copy(cam.quaternion);
   const x=i%cols*S,y=Math.floor(i/cols)*S;r.setViewport(x,S*rows-y-S,S,S);r.setScissor(x,S*rows-y-S,S,S);r.render(scene,cam);
   document.body.insertAdjacentHTML('beforeend','<b style="left:'+(x+8)+'px;top:'+(y+6)+'px">'+tag.join(' ').replace(/^qback\\b/,'three-quarter back').replace(/^q\\b/,'three-quarter')+(v==='scale'?': gray person '+person+' m, model '+z.y.toFixed(2)+' m high':'')+'</b>');c.copy(keep[0]);size=keep[1]});

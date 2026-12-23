@@ -18,10 +18,10 @@ Three fingers plus thumb is a valid style. Choose once for the whole cast.
 
 | Finger | Knuckle (x, y) | Length from knuckle | Radius | Spread |
 |---|---|---|---|---|
-| Index | .128, .475 | .455 | .047 | +5° |
-| Middle | .038, .49 | .51 | .049 | +1° |
-| Ring | -.052, .47 | .475 | .046 | -3° |
-| Little | -.136, .425 | .375 | .040 | -8° |
+| Index | .13, .475 | .455 | .046 | +7.5° |
+| Middle | .039, .49 | .51 | .048 | +1.5° |
+| Ring | -.053, .47 | .475 | .045 | -5° |
+| Little | -.138, .425 | .375 | .039 | -12° |
 
 - Segment lengths: 46 / 30 / 24%. Knuckles form an **arc**, and so do the fingertips.
 - **Thumb** starts near the wrist at (.085, .10, -.045), joints at (.20, .265, -.075) and (.27, .41, -.09), tip at (.31, .505, -.095). Radius .068 to .04.
@@ -54,8 +54,45 @@ Mesh hands finer than the body: finger radius should cover at least 3-4 grid cel
 
 ## 6. Rig
 Three bones per finger and thumb. Three loops per joint. Test fist, pointing, flat hand and grip on the game's actual weapon or tool. In a fist the fingers converge toward the base of the thumb.
+Fingers bend around one axis only, thumbs reach for a point: place the thumb last, where it is seen (across the fingers, beside the hand, up).
 
-## 7. Failures
+## 7. Poses and clips
+A game needs few hand states. Both person builders (`starters/human-figure`, `starters/anime-figure`) contain them; nothing has to be animated by hand.
+
+| Pose | Use | Pose | Use |
+|---|---|---|---|
+| `relaxed` | default, idle, walk | `three`, `four` | counting |
+| `open` | wave, stop, cast a spell | `thumb-up` | approval |
+| `flat` | salute, push, swim, chop | `ok`, `pinch` | gesture; hold something tiny |
+| `splay` | surprise, big magic | `rock`, `call` | gestures |
+| `fist` | punch, anger, run | `claw` | monster, threat |
+| `grip` | sword, staff, handle, rail | `point`, `peace` | direction, button; photo |
+
+**Built in the model** (what the hand looks like without any animation):
+- human figure: `--hands fist` or `--hands L=open,R=point`
+- anime figure: `hands: 'fist'`, `hands: { L: 'open', R: 'point' }`; the hand named in `hold` gets `grip` by itself
+- single fingers: `hands: { R: { pose: 'fist', index: 0 } }` opens one finger of a fist; `{ pose: 'open', ring: 1, little: .5 }` closes others. 0 = straight, 1 = closed
+
+**With the arm** (point forward, raise the staff): `poses` in the anime builder, `../starters/anime-figure/GUIDE.md`.
+
+**As animation:** every rigged character carries all poses as clips for each hand: `hand.L|fist`, `hand.R|point`, ... plus the movement `hand.R|grab` (reach, open, close, .42 s; play it backwards to let go).
+They move finger bones only, so they run **at the same time** as walk, idle or attack:
+
+| Engine | How |
+|---|---|
+| three.js | `mixer.clipAction(clip).reset().fadeIn(.15).play()` next to the body clip, `fadeOut(.15)` on the old hand clip |
+| Godot | second AnimationPlayer or a `Blend2` with a filter on the finger bones, crossfade .15 s |
+| Unity | extra Animator layer with an avatar mask for the fingers, `CrossFade("hand.R|fist", .15f)` |
+| Unreal | `Layered blend per bone` from each hand bone |
+| Blender | the clips are actions; put them on an NLA track above the body action |
+
+Some importers replace the `|` in names. Crossfade .1-.2 s, .05 for a punch. A one-finger change that no clip covers: blend two clips, or turn that finger's three bones as in the table.
+Check them without an engine: `node scripts/preview.mjs me.glb hands.png --views "front@hand.R@hand.R|fist,back@hand.R@hand.R|point"`.
+
+**Angles for other tools** (bend of knuckle / middle / end joint, 0 = in line with the palm):
+straight 2 / 4 / 3, relaxed 8 / 15 / 11, around a handle 62 / 72 / 48, closed 93 / 121 / 68 (the tips press into the palm; with less there is a hole in the fist). Spread for `open` +6 / +1 / -4 / -10°, for `splay` +16 / +4 / -9 / -22°, 0 when closed.
+
+## 8. Failures
 | Symptom | Cause and fix |
 |---|---|
 | Fork or rake | parallel fingers, knuckles in a line: spread and arc |
@@ -65,5 +102,5 @@ Three bones per finger and thumb. Three loops per joint. Test fist, pointing, fl
 | Baby or doll hand | fingers shorter than the palm |
 | Claw | same curl everywhere or too strong |
 | Spikes at the fingertips | nail not aligned to the finger's direction |
-| Fingers fused | grid too coarse or blend too large |
+| Fingers fused, or skin like a web between them when one bends | grid too coarse, blend too large or rest pose with fingers touching: spread the rest pose |
 | Mitten seam at the wrist | end rings differ: match width and depth, blend over about .1 |

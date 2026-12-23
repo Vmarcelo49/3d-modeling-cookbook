@@ -2,7 +2,7 @@
  * Design: cheerful swimmer, 1.60 m. Main red (bikini) / second straw (hat) / accent turquoise. */
 module.exports = {
   // body
-  frame: .7,
+  body: { base: 'female', type: 'athletic', shoulders: .95, legLength: 1.04 },
   meters: 1.6,
   skin: '#e5ac86',
   // head
@@ -33,7 +33,7 @@ module.exports = {
     const red = '#d92b2b';
     // bandeau top around the chest
     // .022: outside the skin-colored base layer (.016) so the two surfaces do not z-fight
-    put('bikiniTop', cloth((x, y, z) => B.torso(x, y, z) - .022, {
+    put('bikiniTop', cloth((x, y, z) => B.clothed(x, y, z) - .022, {
       lo: [-.75, 4.7, -.5], hi: [.75, 5.5, .55], h: .034,
       keep: (x, y) => Math.min(y - 4.95, 5.35 - y), color: red, thick: .02,
     }));

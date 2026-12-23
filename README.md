@@ -23,9 +23,9 @@ file, change the look. A whole scene with posed characters is one command away.
 |---|---|
 | `SKILL.md` | the decision map: reads which guide a task needs, then builds |
 | `core/` | techniques, styles, scale, game-ready pass, character editor, anime shading |
-| `human/` `creatures/` `objects/` `environment/` `effects/` | focused guides: bodies and parts, animals, vehicles/weapons, architecture/water/weather, auras |
-| `starters/` | working builders: anime figure, toy avatar, creature, machine (vehicles/weapons), building kit, effects, human figure, cookbook recipes |
-| `scripts/` | `preview.mjs` (contact sheets, any GLB), `review.mjs` (checks + one picture), `check.mjs`, `sdfkit.js` (shapes, lofts, meshing, GLB export) |
+| `human/` `creatures/` `objects/` `environment/` `effects/` | focused guides: bodies and parts, hybrids, animals, vehicles/weapons, architecture/water/weather, auras |
+| `starters/` | working builders: anime figure, toy avatar, creature, machine (vehicles/weapons), building kit, effects, human figure, cookbook recipes; shared parts: `body.js` (two bases with sliders), `hands.js` (16 poses as clips), `limbs.js` (tentacles, tails, animal legs), `poses.js` (arm poses as clips) |
+| `scripts/` | `preview.mjs` (contact sheets, any GLB), `review.mjs` (checks + one picture), `check.mjs` (loose pieces, weights, hands, face, size), `fresh.mjs` (tells when a file is still the example), `sdfkit.js` (shapes, lofts, meshing, GLB export) |
 | `examples/` | filled-in character and scene files you can copy and rewrite |
 | `previews/` | renders made with the builders |
 
@@ -52,6 +52,22 @@ node scripts/review.mjs model.glb review.png
 Builders are plain Node, no dependencies. Reviews are rendered headless; any Chromium works
 (`--browser <path>` or `CHROME_PATH`). A browser without GPU/WebGL (Brave with GPU acceleration
 off, for instance) will not render the pictures.
+
+## One body, many characters
+
+There are two bodies, male and female, shared by the anime and the realistic builder. Everything else is a slider,
+as in a character editor. Hands carry their poses as animation clips, and when only a part of the person does not fit
+the idea, only that part is replaced:
+
+```js
+body: { base: 'female', type: 'athletic', shoulders: 1.15, hips: 1.1 },          // 11 types, 18 sliders
+hands: { L: 'open', R: 'fist' },                                                 // plus clips such as "hand.R|point"
+poses: { command: { L: 'staff', R: { arm: 'forward', hand: 'point' } } },        // clip "pose|command"
+legs: false,                                                                     // mermaid, octopus, centaur, spider ...
+limbs: [{ name: 'tail', points: [[0, 4.4, 0], [0, 2.1, .05], [0, .1, -.9], [0, .25, -1.9]], size: ['body', .33, .14, .06], color: '#2f8c96', fin: {} }],
+```
+
+Sliders: `human/torso.md`. Hands: `human/hands.md`. Hybrids: `human/hybrids.md`.
 
 ## The loop that decides quality
 

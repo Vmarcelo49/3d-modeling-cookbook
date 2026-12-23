@@ -7,12 +7,12 @@ const WHITE = [1, 1, 1];
 
 // ---------- form ----------
 function makeHead(P) {
-  const F = { cheek: 1, nose: 1, eyeX: .165, eyeY: -.1, eyeW: 1, eyeH: 1, tilt: 0, browY: .108, browTilt: 0, brow: 1, mouthY: -.33, mouthW: 1, ...P.face }, c = F.cheek;
+  const F = { cheek: 1, nose: 1, eyeX: .165, eyeY: -.1, eyeW: 1, eyeH: 1, tilt: 0, browY: .108, browTilt: 0, brow: 1, mouthY: -.33, mouthW: 1, chin: 1, ...P.face }, c = F.cheek;
   /* One continuous form from cheek to chin, with no separate chin or jaw volume. taper: 1.6 slim cheeks, 2 full, 2.6 sturdy jaw.
    * Each level is an ellipse; levels slide forward as they narrow, so the profile stays nearly straight and the jaw rises to the neck. */
   const W = .334 * c, D = .335, B = .24, mid = -.05, hi = .42, taper = F.taper ?? 2, S = F.point ?? .66; // point: .5 round chin, .75 sharp V
   const raw = (x, y, z) => {
-    const u = y < mid ? (mid - y) / (mid + .5) : (y - mid) / (hi - mid), p = y < mid ? taper : 2.4, s = y < mid ? S : 1 / 2.1, r = max(0, 1 - u ** p) ** s, zc = y < mid ? D * .9 * (1 - r) : 0;
+    const u = y < mid ? (mid - y) / (mid + .5) : (y - mid) / (hi - mid), p = y < mid ? taper : 2.4, s = y < mid ? S : 1 / 2.1, r = max(0, 1 - u ** p) ** s, zc = y < mid ? D * (.9 * (1 - r) - .2 * smooth(.72, 1, u)) : 0; // the last piece draws back again: the chin is round in profile
     const e = z > zc ? D : B, q = hypot(x / W, (z - zc) / e);
     return (q ** (1 / s) + u ** p) ** s - 1;
   };
@@ -23,12 +23,17 @@ function makeHead(P) {
     const x = abs(px); let d = base(x, y, z);
     if (z > .1) {
       d = sub(d, ell(x, y, z, F.eyeX - .005, F.eyeY + .005, .385, .125, .085, .075), .045);          // shallow bed for the eye, deepest at the nose
-      const n = F.nose; // small wedge: soft bridge, one clear tip, flat underside
-      d = uni(d, cap(x, y, z, 0, -.03, .33, 0, -.182, .352 + .03 * n, .012, .009), .05);
-      d = uni(d, cap(x, y, z, 0, -.05, .3, 0, -.19, .325, .02, .024), .04);                             // fills the wedge down to the face
-      d = uni(d, ell(x, y, z, 0, -.194, .345 + .012 * n, .022, .012, .024), .035);
-      d = uni(d, ell(x, y, z, 0, F.mouthY + .022, .322, .06, .018, .024), .03);                      // upper lip lifts slightly
-      d = uni(d, ell(x, y, z, 0, F.mouthY - .032, .318, .045, .016, .024), .025);                      // lower lip: only a hint
+      /* The profile is drawn here: forehead, dip between the eyes, hollow bridge, small raised tip, soft lips, dip, round chin.
+       * It moves only along z near the middle, so the front view keeps its smooth oval. */
+      const n = F.nose;
+      d = sub(d, ell(x, y, z, 0, -.045, .39, .07, .06, .05), .05);                                     // dip between forehead and nose
+      d = uni(d, cap(x, y, z, 0, -.06, .312, 0, -.135, .328 + .014 * n, .012, .012), .045);           // bridge, slightly hollow
+      d = uni(d, cap(x, y, z, 0, -.135, .328 + .014 * n, 0, -.178, .35 + .03 * n, .012, .0095), .03); // tip, turned up a little
+      d = uni(d, cap(x, y, z, 0, -.1, .3, 0, -.19, .322, .02, .022), .04);                              // fills the wedge down to the face
+      d = uni(d, ell(x, y, z, 0, -.192, .342 + .012 * n, .022, .012, .022), .035);
+      d = uni(d, ell(x, y, z, 0, F.mouthY + .026, .303, .055, .026, .03), .035);                      // upper lip
+      d = uni(d, ell(x, y, z, 0, F.mouthY - .03, .294, .042, .019, .029), .03);                       // lower lip: only a hint
+      d = uni(d, ell(x, y, z, 0, -.432, .222 + .026 * F.chin, .05, .046, .05), .06);                                    // chin: a soft ball inside the outline of the front
     }
     if (P.ears !== false && x > .24) { // ear: plate, rim, bowl
       const a = .25, Y = y + .09, Z = z + .035, ry = Y * cos(a) - Z * sin(a), rz = Y * sin(a) + Z * cos(a), X = x - .338 - .3 * max(0, -rz + .02);
@@ -57,18 +62,19 @@ function opening(F, kind = 'round') {
 function eyes(P, H, skin) { // returns meshes: { plate (unlit), lines (unlit), rim }
   const { F, eye } = H, iris = rgb(P.iris), ink = P.lash ? rgb(P.lash) : lerp3(rgb(P.hairColor), [.1, .06, .1], .8), plate = [], lines = [], q = [], hair = rgb(P.hairColor);
   const lay = (list, sdf, f, color, lift, s, r = [.15, .11], h = .005) => list.push(K.simplify(decal(sdf, (x, y) => f(s * x - F.eyeX, y - F.eyeY), { lo: [s * F.eyeX - r[0], F.eyeY - r[1]], hi: [s * F.eyeX + r[0], F.eyeY + r[1]], h, lift, color: typeof color === 'function' ? (x, y) => color(s * x - F.eyeX, y - F.eyeY) : color }), { tol: .0005 }));
+  const near = x => .015 * smooth(.0, -.085, x), deep = (l, s) => (x, y) => l + near(s * x - F.eyeX);          // shallower toward the nose: from the side the eye starts right behind the lid
   const wide = (x, y) => eye.shape(x, y) - .009;                                                           // the plate continues behind the lids
   const cx = .004, ir = .054 * mix(1, F.eyeW, .6), ih = .068 * mix(1, F.eyeH, .7), I = S2.ellipse(cx, -.002, ir, ih), D = lerp3(iris, [.07, .04, .14], .72), B = lerp3(iris, [1, .97, .85], .5);
   const irisColor = (x, y) => { const t = clamp((y + ih) / (2 * ih)), r = hypot((x - cx) / ir, (y + .002) / ih); let c = lerp3(lerp3(B, iris, smooth(.0, .42, t)), D, smooth(.42, .95, t)); return lerp3(c, D, smooth(.8, .93, r) * .8); };
   for (const s of [1, -1]) {
-    lay(plate, H.base, wide, [.97, .965, .98], -.03, s);
+    lay(plate, H.base, wide, [.97, .965, .98], deep(-.03, s), s);
     // shadow of the upper lid across the white: without it the eye stares
-    lay(plate, H.base, S2.all(wide, (x, y) => -(eye.shape(x, y + .026))), [.74, .73, .86], -.0285, s);
-    lay(plate, H.base, S2.all(I, wide), irisColor, -.027, s, undefined, .004);
-    lay(plate, H.base, S2.ellipse(cx, .002, ir * .4, ih * .42), lerp3(D, [.04, .02, .07], .65), -.0255, s, undefined, .004);
-    lay(plate, H.base, S2.all(S2.ellipse(cx, -.028, ir * .66, ih * .42), S2.cut(I, S2.ellipse(cx, .012, ir * .8, ih * .72))), lerp3(B, WHITE, .35), -.0245, s, undefined, .004); // light gathers below
+    lay(plate, H.base, S2.all(wide, (x, y) => -(eye.shape(x, y + .026))), [.74, .73, .86], deep(-.0285, s), s);
+    lay(plate, H.base, S2.all(I, wide), irisColor, deep(-.027, s), s, undefined, .004);
+    lay(plate, H.base, S2.ellipse(cx, .002, ir * .4, ih * .42), lerp3(D, [.04, .02, .07], .65), deep(-.0255, s), s, undefined, .004);
+    lay(plate, H.base, S2.all(S2.ellipse(cx, -.028, ir * .66, ih * .42), S2.cut(I, S2.ellipse(cx, .012, ir * .8, ih * .72))), lerp3(B, WHITE, .35), deep(-.0245, s), s, undefined, .004); // light gathers below
     const hx = -s * .02; // highlights stay on the light side in both eyes: not mirrored
-    lay(plate, H.base, S2.any(S2.ellipse(cx + hx, .026, .0155, .0185), S2.ellipse(cx - hx * 1.05, -.03, .0075, .009)), WHITE, -.016, s, undefined, .0035);
+    lay(plate, H.base, S2.any(S2.ellipse(cx + hx, .026, .0155, .0185), S2.ellipse(cx - hx * 1.05, -.03, .0075, .009)), WHITE, deep(-.016, s), s, undefined, .0035);
     // upper lash: one tapered band, thick outside, with a flick; crease above it; short lower lash
     const [a, b, c2, d, e, g] = eye.up, tip = add([...g, 0], [.024, F.lashUp ?? .014, 0]), lash = S2.stroke([[a[0], a[1] + .002], [b[0], b[1] + .005], [c2[0], c2[1] + .009], [d[0], d[1] + .0105], [e[0] + .003, e[1] + .0095], [g[0] + .002, g[1] + .009], tip], .0118, t => t < .75 ? mix(.3, 1, smooth(0, .55, t)) : mix(1, .12, ((t - .75) / .25) ** 1.4), 36);
     const flick = S2.poly([[e[0] + .002, e[1] + .012], [g[0] + .016, g[1] + .042], [g[0] + .002, g[1] + .012]]), lo = eye.low;
@@ -80,7 +86,7 @@ function eyes(P, H, skin) { // returns meshes: { plate (unlit), lines (unlit), r
     // rim: the thickness of the lid between skin and eye
     const loop = [...eye.up, ...eye.low.slice(1, -1).reverse()].map(([x, y]) => [x, y, 0]), cl = K.curve([...loop, loop[0]]), at = u => { const p = cl(u); return [s * (p[0] + F.eyeX), p[1] + F.eyeY]; };
     const hit = (f, [x, y], deep) => { let z = .6; for (let i = 0; i < 60; i++) { const v = f(x, y, z); if (v < 1e-4) break; z -= v * .8; } return [x, y, z - deep]; };
-    const rim = K.sheet((u, v) => { const p = at(s > 0 ? 1 - u : u); return v ? hit(H.base, p, 0.036) : hit(H.sdf, p, .0); }, 40, 1, u => lerp3(skin, [.55, .22, .22], .5)); q.push(rim);
+    const rim = K.sheet((u, v) => { const p = at(s > 0 ? 1 - u : u); return v ? hit(H.base, p, .036 - near(s * p[0] - F.eyeX)) : hit(H.sdf, p, .0); }, 40, 1, u => { const p = at(s > 0 ? 1 - u : u); return lerp3(skin, [.55, .22, .22], mix(.16, .5, smooth(-.06, .03, s * p[0] - F.eyeX) * smooth(F.eyeY - .05, F.eyeY + .01, p[1]) + .001)); }); q.push(rim);
   }
   return { plate: K.merge(plate), lines: K.merge(lines), rim: K.merge(q) };
 }
@@ -102,7 +108,7 @@ function headMeshes(P, q = 1, shadow) {
   if (P.hair && P.hair !== 'none') m = K.cull(m, (x, y, z) => z < .1 && y > mix(.02, -.2, smooth(0, -.2, z)) && abs(x) < .335 || y > .3); // scalp under the hair
   m = K.simplify(m, { tol: .0016, sdf: H.sdf });
   // normals: the face follows a simple egg, so light and shadow meet in one clean curve
-  m = K.bendNormals(m, (x, y, z) => [[x * 1.05, (y + .02) * .62, z + .05], .88 * smooth(.02, .2, z) * smooth(-.5, -.42, y) * smooth(.36, .33, abs(x))]);
+  m = K.bendNormals(m, (x, y, z) => [[x * 1.05, (y + .02) * .62, z + .05], .88 * smooth(.02, .2, z) * smooth(.36, .33, abs(x))]);
   const E = eyes(P, H, skin), flat = [E.plate, E.lines]; let lift = .003;
   const lay = (f, c, r, o = [0, 0], h = .005) => { flat.push(K.simplify(decal(H.sdf, (x, y) => f(x - o[0], y - o[1]), { lo: [o[0] - r[0], o[1] - r[1]], hi: [o[0] + r[0], o[1] + r[1]], h, lift, color: c }), { tol: .0005 })); lift += .0012; };
   for (const [f, c] of MOUTHS[P.mouth || 'calm'](F.mouthW)) lay(f, c === 'line' ? lerp3(warm, [.25, .05, .08], .45) : c, [.09, .06], [0, F.mouthY], .004);
@@ -113,9 +119,12 @@ function headMeshes(P, q = 1, shadow) {
     lay((x, y) => S2.stroke([[-.055, .008], [-.01, -.008], [.045, .0]], .0036, t => sin(PI * clamp(t * .9 + .05)))(s * x, y), c, [.08, .03], [s * F.eyeX, F.eyeY - .083 * F.eyeH], .004);      // below the eye
     if (a > .5) lay((x, y) => S2.any(S2.stroke([[0, 0], [.022, .012]], .003), S2.stroke([[0, -.012], [.024, -.012]], .003))(s * x, y), c, [.04, .03], [s * (F.eyeX + .118), F.eyeY + .005], .004); }
     if (a > .3) { const n = a > .6 ? 2 : 1; for (let i = 0; i < n; i++) lay(S2.stroke([[-.1, -.004], [-.04, .006], [.04, .006], [.1, -.004]], .0036, t => sin(PI * clamp(t * .94 + .03))), c, [.13, .02], [0, .13 + i * .045], .004); } }
+  if (P.ears !== false) for (const s of [1, -1]) { // ear: inner fold and bowl drawn from the side, in the tilted axes of the ear
+    const c = Math.cos(.25), k = Math.sin(.25), f = S2.any(S2.stroke([[.026, .07], [.002, .088], [-.024, .066], [-.028, .02], [-.014, -.03]], .0042, t => .35 + .65 * sin(PI * t)), S2.stroke([[.016, .034], [-.006, .026], [-.004, -.004], [.014, -.024]], .005, t => .3 + .7 * sin(PI * t)));
+    flat.push(K.simplify(decal(H.sdf, (r, y) => f(-s * r, y), { lo: [-.06, -.07], hi: [.06, .11], h: .005, lift: .003, reach: 2, depth: .07, color: lerp3(skin, warm, .75), at: (r, y) => { const q = -s * r; return { from: [s * 1.2, y * c + q * k - .09, -y * k + q * c - .035], dir: [-s, 0, 0] }; } }), { tol: .0005 })); }
   if (P.blush !== false && !P.age) for (const s of [1, -1]) lay(S2.any(...[-.018, 0, .018].map(d => S2.stroke([[d + .008, .012], [d - .008, -.012]], .0022))), lerp3(skin, [.95, .35, .35], .5), [.05, .03], [s * (F.eyeX + .055), F.eyeY - .105], .004);
   return { H, face: m, rim: E.rim, flat: K.merge(flat) };
 }
-// contour width over the face: none around the nose and mouth, thin at the chin, so no stray lines appear inside the face
-const faceLine = w => (x, y, z) => w * (1 - smooth(.09, .04, hypot(x, (y + .17) * .55)) * (z > .25 ? 1 : 0));
+// contour width over the face: along the middle it stays, so nose, lips and chin have a line in profile; beside it there is none, so the front stays clean
+const faceLine = w => (x, y, z) => w * (z > .25 ? max(1 - smooth(.09, .04, hypot(x, (y + .17) * .55)), .85 * smooth(.02, .008, abs(x)) * (y < -.192 && y > -.235 ? .35 : 1)) : 1);
 module.exports = { faceLine, makeHead, headMeshes, LIDS, MOUTHS };

@@ -2,7 +2,7 @@
  * Design: relaxed surfer, 1.75 m. Main deep teal (shorts) / second straw (hat) / accent hibiscus red. */
 module.exports = {
   // body
-  frame: .3,
+  body: { base: 'male', type: 'athletic', shoulders: 1.06, legLength: 1.03 },
   meters: 1.75,
   skin: '#d9a077',
   // head

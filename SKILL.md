@@ -1,12 +1,22 @@
 ---
 name: 3d-modeling
-description: Model good-looking 3D assets and effects for games and the web in any tool (Blender, code, three.js, engines) and any style (realistic, anime, low poly, chibi). One decision map to focused guides and ready builders for humans and their parts, chibi and anime characters, animals (cat, dog, bear, horse, bird, dragon), vehicles, weapons, modular buildings, environment effects (realistic or anime water, wind, grass, rain) and auras (burning, frozen, electric, poison, power-up). Use whenever someone wants to create, fix or improve a 3D model, character, creature, vehicle, weapon, prop, house, level or tileset, needs a water, weather, fire or status-effect shader or particles, says a model looks wrong or ugly, or needs one ready for a game, even if they never say "modeling". Also in Portuguese, such as "modelar personagem", "modelo 3D", "bonequinho", "rosto", "cabelo", "animal", "carro", "espada", "casa", "cenário", "água", "chuva", "vento", "aura", "efeito de fogo", "shader".
+description: Model good-looking 3D assets and effects for games and the web in any tool (Blender, code, three.js, engines) and any style (realistic, anime, low poly, chibi). One decision map to focused guides and ready builders for humans and their parts, chibi and anime characters, animals (cat, dog, bear, horse, bird, dragon), hybrids (mermaid, centaur, tentacles), vehicles, weapons, modular buildings, environment effects (realistic or anime water, wind, grass, rain) and auras (burning, frozen, electric, poison, power-up). Use whenever someone wants to create, fix or improve a 3D model, character, creature, vehicle, weapon, prop, house, level or tileset, needs a water, weather, fire or status-effect shader or particles, says a model looks wrong or ugly, or needs one ready for a game, even if they never say "modeling". Also in Portuguese, such as "modelar personagem", "modelo 3D", "bonequinho", "rosto", "cabelo", "animal", "carro", "espada", "casa", "cenário", "água", "chuva", "vento", "aura", "efeito de fogo", "shader".
 ---
 # 3D modeling
 
 This file decides **which guide to read**. Read only the ones the task needs, then build.
 The guides give proportions, forms and decisions, not a fixed character. Every number is a neutral starting
 point to bend toward the brief. If the user has references, those win over the tables.
+
+**Ready parts are the base, never the design.** Three layers, in every model:
+1. **Base:** skeleton, joints, meshing, body, hands. Take it as it is; do not rebuild it.
+2. **Sliders and options:** body, animal `build`, face, colors, garments, outlines. Decide *every* one from the request.
+3. **Own:** at least one thing no list contains, made for this request from simple shapes (`add`, `extra`, own parts, own floor plan).
+
+**When a builder covers only part of the request, keep it for that part.** A mermaid, an octopus witch or a centaur is an anime person with other legs: head, hair, arms, hands, clothes, skeleton and clips still come from the builder, and only the piece that does not fit is replaced (`human/hybrids.md`).
+Never write a head, hands or a body of your own because one thing is missing: those are the parts that take longest and look worst when built anew.
+
+The builders compare your file with the examples and print `MUST FIX design` with the values nobody has decided yet. Treat it like a hole in the mesh.
 
 ## 1. Settle the brief
 Take what the request already says, choose sensible defaults for the rest, and say what you chose. Ask only when
@@ -25,21 +35,26 @@ a wrong guess would waste the work.
 Building a model in code from basic shapes takes hours and usually ends as tubes and boxes. **Start from a builder** and spend the effort on design, rounds of looking, and the
 special items of the request. The builders are neutral parts lists, not fixed characters.
 
+**Before opening a template, write four lines:** who or what it is; the outline in three words; the feature people will remember; what no ready part covers. Then fill in the file from these lines, not from the values that stand in it.
+
 | Wanted | Start with | Read |
 |---|---|---|
 | Anime or stylized game character | `starters/anime-figure/build.mjs` + your copy of `template.js` | only `starters/anime-figure/GUIDE.md`; `human/anime.md` if time allows |
+| **Person with other legs or extra limbs**: mermaid, naga, octopus, centaur, spider, ghost, tail, antennae, robot on wheels | the same anime builder with `legs: false`, `limbs`, `poses` | `starters/anime-figure/GUIDE.md` + `human/hybrids.md` |
 | Chibi, toy avatar, cute or very simple person | `starters/toy-avatar/build.mjs` + your copy of its `template.js` | only `starters/toy-avatar/GUIDE.md` |
 | Animal or creature, on legs or with wings | `starters/creature/build.mjs` + your copy of its `template.js` | only `starters/creature/GUIDE.md` |
 | Vehicle: car, truck, boat, plane, spaceship | `starters/machine/build.mjs`, begin with `--copy car my.js` (also `pickup`, `boat`, `spaceship`) | only `starters/machine/GUIDE.md` |
 | Weapon or tool: sword, axe, hammer, cartoon firearm; hard objects in general | `starters/machine/build.mjs`, begin with `--copy sword my.js` (also `greatsword`, `axe`, `pistol`, `blaster`) | only `starters/machine/GUIDE.md` |
 | Building, room, castle, level pieces, tileset | `starters/building-kit/build.mjs`, begin with `--copy cottage my.js` (also `cabin`, `townhouse`, `keep`, `outpost`) | only `starters/building-kit/GUIDE.md` |
 | **Water, wind, grass, rain; aura or status effect on any model** (burning, frozen, electric, poison) | `starters/effects/build.mjs`: `my.html fire --model hero.glb`, or `--copy anime-beach my.js` (also `real-lake`, `storm-sea`, `toxic-swamp`, `lava-lake`, `snow-field`, `windy-meadow`, `rainy-yard`) | only `starters/effects/GUIDE.md` |
-| Realistic or neutral body | `starters/human-figure/build.mjs` with options | `human/overview.md` |
+| Realistic or neutral body, any body type | `starters/human-figure/build.mjs out.glb --base female --type athletic --hips 1.1 --hands fist` (`--help` lists all) | `human/torso.md` section 0, then `human/overview.md` |
+| **Body type** for any person: broad, curvy, heavy, old, child | `body: { base: 'male' or 'female', type, sliders }` in both person builders | `human/torso.md` section 0 |
+| **Hand poses and hand animation** | `hands: { R: 'fist' }`; every rigged person carries 16 poses per hand as clips | `human/hands.md` section 7 |
 | Single part or object: hair, cloth, strap, eye, limb | functions in `starters/cookbook.mjs` (each one runs) | the matching guide in section 3 |
 
 Run the builders from any folder with their full path; they write only where you tell them. Then repeat: build, open the review picture `<name>-review.png` (buildings: `building-review.png` in the output folder; effects also write a moving `.html`) (the builders write it themselves; for other files `node scripts/review.mjs model.glb review.png`), fix the largest fault. Plan three rounds, at least one after the first look; the first version is never the final one.
 Seeing a fault and leaving it is the most common reason for poor results: fix it, or name it to the user.
-The routes in section 3 are for work without a builder, or for questions the builder's guide leaves open. Skip this path when the user works in Blender or another tool by hand, or asks for something no builder covers; then the guides below lead.
+The routes in section 3 are for work without a builder, or for questions the builder's guide leaves open. Skip this path when the user works in Blender or another tool by hand, or when no builder covers even a part of the request; then the guides below lead.
 
 ## 3. Decision map
 
@@ -50,13 +65,14 @@ The routes in section 3 are for work without a builder, or for questions the bui
 | Whole person, body proportions, "a character" | `human/overview.md` first, then the parts below as you reach them |
 | **Chibi, toy avatar, cute or very simple person**, about 4 heads or less | `human/chibi.md` + `human/drawn-face.md`; they replace the anatomy guides |
 | **Anime game character** (style of Genshin Impact, Wuthering Waves, ZZZ, arena fighters) | `human/anime.md` + `human/anime-face.md`, then `core/anime-shading.md` |
+| **Half person, half something else**; tails, tentacles, extra legs | `human/hybrids.md` |
 | Face, head, eyes, nose, mouth, ears (sculpted) | `human/face.md` |
 | Flat, graphic face; cartoon expressions | `human/drawn-face.md` |
 | Hair, beard, eyebrows, ponytail, braids | `human/hair.md` |
-| Chest, back, waist, hips, neck, shoulders | `human/torso.md` |
-| Female torso | `human/torso.md`, then `human/torso-female.md` (it only holds the differences) |
+| Chest, back, waist, hips, neck, shoulders, **any body type** | `human/torso.md`. There are two torsos, male and female, for every style; sliders make the rest |
+| Female torso | the same, then `human/torso-female.md` (it only holds the differences) |
 | Arms, legs, elbows, knees | `human/arms-legs.md` |
-| Hands, fingers, gloves | `human/hands.md` |
+| Hands, fingers, gloves; hand poses and clips | `human/hands.md` |
 | Bare feet, toes | `human/feet.md` |
 | Shoes, boots, sandals, sneakers | `human/shoes.md` (skip feet.md if they are never seen bare) |
 | **Four-legged animals** (cat, dog, bear, horse and relatives) | `creatures/quadrupeds.md` |
@@ -85,6 +101,11 @@ table of the matching guide, and fix the cause. Change only what was asked.
 **Typical routes**
 - "Make me a hero for my game": overview, styles, torso, arms-legs, face, hair, hands, shoes, game-ready.
 - "This hand looks like a sausage": hands.
+- "My character needs to grab, point, make a fist": hands section 7; the clips are already in every rigged person.
+- "A sea witch with tentacles", "a centaur archer": anime builder, then hybrids. Only the legs are new.
+- "She should point forward, he raises his sword": `poses` in the character file; the result is a clip.
+- "Make him fatter, broader, give her wider hips": `body` sliders, `human/torso.md` section 0.
+- "The hind legs look wrong": quadrupeds, table of tested joints.
 - "Anime girl bust": styles, face, hair, torso, torso-female.
 - "A character like in Genshin": in code the anime builder of section 2; otherwise anime, anime-face, anime-shading, then game-ready. Make an original design in the style, not a copy of an existing character.
 - "Cute simple characters for my game": chibi, drawn-face, then game-ready.
@@ -119,7 +140,7 @@ node scripts/preview.mjs model.glb sheet.png --style clay --views front,side,q@h
 ```
 An output ending in `.html` is a page the user can rotate. Styles: `clay` for form, `silhouette` for shape, `wire` for density, `toon`, `color`. `view@bone` zooms in on a bone, `--focus x,y,z,size` on a point in file units (meters)
 and `--pose "forearm.L:-90,0,0"` tests deformation. It reads any GLB, including Blender exports. Open the image, name what is
-wrong, fix the largest problem, render again. Always include profile, back and below: they hide the most mistakes.
+wrong, fix the largest problem, render again. Always include profile, back and below: they hide the most mistakes. A view can show a clip: `front@hand.R@hand.R|fist`.
 If nothing can be rendered, say the visuals were not checked and ask the user for a screenshot.
 
 ## 7. Finish
@@ -130,7 +151,10 @@ designs: a style reference is not a request to copy an existing character.
 - `scripts/sdfkit.js`: neutral code helpers (shapes, lofts, meshing, drawing on surfaces,
   simplifying, contours, weights, GLB export).
 - `scripts/preview.mjs`: the contact sheet tool above. Needs Node and Chrome, Edge or Chromium.
-- `scripts/check.mjs`: finds loose pieces, missing skeleton, empty meshes, wrong height. `scripts/review.mjs`: check plus one picture with all views, a walking pose and head close-ups.
+- `scripts/fresh.mjs`: compares a data file with the examples, used by the builders.
+- `starters/body.js`: the body for all persons, two bases and 18 sliders. `starters/hands.js`: hand shape, finger bones, poses, clips.
+- `starters/limbs.js`: tentacles, tails, animal legs as tubes with bones. `starters/poses.js`: arm poses as clips, by name or by the point the hand reaches.
+- `scripts/check.mjs`: finds loose pieces, missing skeleton, empty meshes, wrong height; for persons also a trunk that stretches with the arm, hands without fingers, a face without profile, a missing neck. `scripts/review.mjs`: check plus one picture with all views, a walking pose and head close-ups.
 - `starters/effects/fx.js`: water, sky, grass, wind, rain and auras for three.js, in one file to copy into a game.
 - `scripts/preview.mjs a.glb out.png --with b.glb,c.glb`: several models side by side in true size, to see whether they fit together.
 - `starters/`: builders and recipes from section 2, described in `starters/README.md`. Always change silhouette, wardrobe and colors: the result must be the user's character, not the demonstration.

@@ -1,7 +1,7 @@
 # Female torso
 
 Read `torso.md` first. This guide only lists what changes for an average adult female build. Individual variation is larger than the average
-difference, so start from the character, not from a stereotype. Children and young teens use the neutral base in `torso.md`.
+difference, so start from the character, not from a stereotype. In code: `body: { base: 'female', ... }` with the sliders of `torso.md` section 0 (`bust`, `waist`, `hips`, `glutes`, `thighs` ...). Children and young teens use the neutral base in `torso.md`.
 
 ## 1. Ring table (adult, HU at 7.5 heads)
 | Height | Level | w | f | b | z |
@@ -56,4 +56,4 @@ hip and groin, since wider hips crease more when sitting.
 | Broken spine from the side | lower back curve exaggerated |
 | Shirt looks vacuum-packed | bridge the fabric between high points |
 
-Demonstration: `../starters/human-figure/` with `--f 1` (or anything between 0 and 1), `--bust 0.7`.
+Demonstration: `node starters/human-figure/build.mjs out.glb --base female --bust .7 --hips 1.1`.

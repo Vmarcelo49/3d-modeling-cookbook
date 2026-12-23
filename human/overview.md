@@ -4,7 +4,8 @@ Sets the proportions and pose that every other body guide depends on. Unit: 1 HU
 
 ## 1. Who is it?
 Decide age, build, posture, role and mood before any geometry. They must read in the silhouette: a tired guard and a young thief should
-differ as black shapes. Real bodies vary far more than any table, so treat "male" and "female" columns as averages on a continuum.
+differ as black shapes. Real bodies vary far more than any table, so treat "male" and "female" columns as two starting points.
+In code both are ready in `starters/body.js`: choose a base and move its sliders (`torso.md` section 0). There is no separate torso for a style.
 
 ## 2. Landmarks (adult, 7.5 HU tall)
 
@@ -84,4 +85,4 @@ hide the joint under hair, collar, cuff or shoe, or overlap two parts cut from t
 | Floats or sinks | soles not at y = 0 |
 | Fine alone, wrong in the game | scale or style mismatch: place it beside existing assets |
 
-Demonstration of these numbers: `../starters/human-figure/` (`--heads`, `--f`, `--build`, `--rig 1`).
+Demonstration of these numbers: `../starters/human-figure/` (`--base female --type athletic --hips 1.1 --hands fist --heads 7`).

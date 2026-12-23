@@ -13,6 +13,7 @@ Companions: `anime-face.md` for the head, `../core/anime-shading.md` for normals
 | Fighting game | 7-8.5 | small to medium | visible muscles, hard planes | fully art-directed, hard step |
 
 Fix a **body type set** first (child, slim, tall slim, broad). Studios reuse a few bases and make identity through head, hair and outfit; so can you.
+The torso is the common one of `torso.md`, male or female with the same sliders; the style only makes it slimmer, lengthens the legs and leaves out anatomy.
 A change of about 5% in head size already shifts the apparent age.
 
 ## 2. Order of work
@@ -31,7 +32,7 @@ A design sheet is a guide, not a tracing target. Prefer references without stron
 | Chest / waist / widest hip | 5.1 / 4.5 / 3.8 |
 | Crotch / knee / ankle | 3.5 / 1.95 / .4 |
 
-| Half width | Slender | Broad |
+| Half width | Female base | Male base |
 |---|---|---|
 | Neck | .125 | .165 |
 | Shoulder joint x | .50 | .64 |
@@ -44,19 +45,23 @@ A design sheet is a guide, not a tracing target. Prefer references without stron
 - Legs are half the height or more. High waist, small rib cage, thin neck and wrists.
 - Suggest only: clavicle, knee, calf curve, shoulder. Leave out muscle borders, veins, sternum. More planes only for the fighting direction.
 - S-curve in side view: chest forward, lower back in, calves back. Straight columns look like dolls.
-- Hands follow `hands.md` with slimmer fingers; feet almost always become shoes, about .75 HU long.
+- Hands follow `hands.md` with slimmer fingers; poses and clips are in its section 7; feet almost always become shoes, about .75 HU long.
 - **Keep a gap between the legs** and between arm and torso. Touching parts fuse in SDF, remesh or auto weights.
 
 ## 4. Hair
 Built from **locks**, not strands and not one mass.
 1. **Cap** close to the skull in a darker tone. It closes every gap.
 2. **Bangs:** 4-6 large locks from the whorl to the brow, unequal in width, tips ending at different heights, one between the eyes. Add 1-3 thin ones on top.
-3. **Side locks** in front of the ears frame the face and hide the cheek-to-ear transition. They change the face width more than the jaw does.
+3. **Side locks** in front of the ears frame the face and hide the cheek-to-ear transition. They change the face width more than the jaw does. Keep them behind the outer corner of the eye, or the profile has no eye.
 4. **Back:** 2-3 layers of wide locks. The outer layer is the longest and calmest; inner ones fill the gaps.
 5. **Accents:** ahoge, braid, ribbon, clip. One is enough.
 
 - Cross-section: a flat lens with a ridge outside. Profile: narrow root, full belly, long point.
 - Proportion large : medium : small locks about 1 : 2 : 2. Equal locks look like a comb.
+- **Layers like roof tiles:** every second lock lies clearly higher (.03 or more) and neighbors swing together. Locks of equal height that cross give ragged patches instead of lines.
+- **Hairline** without bangs: high in the middle, soft corner at the temple, down to the ear. A straight cut looks like a cap. Combed-back locks start as thin wisps on this line.
+- **Tied hair** lies flat on the skull and the tie touches it; a tie that stands off the head and thick locks at the nape make a second bun. Shade a tail around its own middle, not around the head.
+- Long hair falls behind the arm or in front of it, never through the sleeve.
 - Paths follow the skull, then gravity. Push them outside head, shoulders and back, and smooth between pushes, or they kink at the shoulder.
 - Inside of long hair: darker tone. Root-to-tip gradient or a second color gives depth cheaply.
 - Shine: one highlight per lock at a common height, together a broken ring. Weak on dark hair.

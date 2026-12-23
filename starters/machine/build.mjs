@@ -11,6 +11,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import K from '../../scripts/sdfkit.js';
 import M from './machine.js';
+import { fresh } from '../../scripts/fresh.mjs';
 const here = dirname(fileURLToPath(import.meta.url)), req = createRequire(import.meta.url), fail = m => { console.error('BUILD STOPPED: ' + m); process.exit(1); };
 const cast = Object.assign({}, ...['vehicles.js', 'weapons.js'].filter(f => existsSync(join(here, f))).map(f => req('./' + f)));
 if (process.argv.includes('--help')) { console.log(`model: kind (vehicle | weapon | prop), parts, line, person (height of the people who use it, 1.65)\npart types: ${M.TYPES.join(', ')}\nevery part: ${M.COMMON.join(', ')}\n${Object.entries(M.KEYS).map(([k, v]) => `${k}: ${v.join(', ')}`).join('\n')}\nexamples: ${Object.keys(cast).join(', ')}\nMeaning: GUIDE.md`); process.exit(0); }
@@ -29,4 +30,5 @@ const solid = parts.filter(p => !/outline$/.test(p.name)), lo = [0, 1, 2].map(k 
 if (!held) for (const p of parts) { p.mesh = K.place(p.mesh, 1, [0, -lo[1], 0]); if (p.pivot) p.pivot = [p.pivot[0], p.pivot[1] - lo[1], p.pivot[2]]; } // stands on the ground
 console.log(`size ${hi.map((v, i) => ((v - lo[i]) * k).toFixed(2)).join(' x ')} m (wide x high x long)${k !== 1 ? `, made for people of ${P.person} m` : ''}\n${parts.count.map(v => v.join(' ')).join(', ')}${parts.notes.map(n => '\nNOTE ' + n).join('')}`);
 writeFileSync(out, K.toGLB(parts, { scale: k }));
+if (!cast[pos[1]]) { const t = fresh(P, cast, { limit: .7 }); if (t) console.log(t); }
 if (o.review !== 0) process.stdout.write(spawnSync(process.execPath, [join(here, '../../scripts/review.mjs'), out, '--static', '1', '--kind', P.kind || 'prop', '--person', String(P.person || 1.65)], { encoding: 'utf8' }).stdout.replace(/(loose piece in .*?near \((.*?)\))/g, (m, a, c) => { const q = c.split(',').map(v => v / k), up = held ? 0 : -lo[1]; const w = parts.where.map(w => [Math.hypot(w.c[0] - q[0], w.c[1] + up - q[1], w.c[2] - q[2]), w.name]).sort((x, y) => x[0] - y[0])[0]; return `${a} = part "${w[1]}"`; }));

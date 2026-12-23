@@ -1,7 +1,42 @@
 # Torso, neck and shoulders
 
 The torso is two solid masses, **rib cage and pelvis**, joined by a flexible waist. Model those and the muscles almost place
-themselves. This guide is the neutral base; `torso-female.md` lists only the differences.
+themselves. **There are only two torsos, male and female.** This guide holds the male base; `torso-female.md` lists only the differences.
+A style (realistic, anime) is not another torso: it is the same one, slimmer, with longer legs and less anatomy. Every body type is one of the two bases plus sliders.
+
+## 0. In code: do not model it, set it
+`starters/body.js` holds both bases. The anime and human builders use it, and so can your own code. Work as in a character editor:
+```
+body: { base: 'female', type: 'athletic', hips: 1.1, bust: .8, shoulders: 1.08 }     // 1 = the base as it is, .8 clearly less, 1.2 clearly more
+```
+| Slider | Range | Changes |
+|---|---|---|
+| `weight` | .6-2 | fat at belly, waist, hips, thighs, upper arms |
+| `muscle` | .4-2.2 | chest, back, shoulders, arms, thighs, calves |
+| `shoulders` / `chest` | .75-1.4 / .8-1.35 | shoulder width / rib cage |
+| `bust` | 0-2 | breasts; 0 = flat, the male base starts there |
+| `waist` / `belly` | .75-1.6 / .6-2 | waist width / belly forward and down |
+| `hips` / `glutes` | .8-1.35 / .5-1.8 | hip width / buttocks |
+| `thighs` / `calves` / `arms` / `neck` | .75-1.4 or more | thickness |
+| `torsoLength` / `legLength` / `armLength` | .7-1.2 | lengths |
+| `handSize` / `footSize` | .8-1.4 | hands, feet |
+
+`type` is a ready set of sliders: `average slim athletic muscular curvy heavy stocky lanky elder teen child`. A slider you write wins over the type. `teen` and `child` keep a neutral trunk; `bust`, `hips` and `glutes` are fixed there.
+- Move **three to five** sliders, by .1-.3 each. One slider at 1.5 looks like a mistake; several at 1.15 look like a person.
+- Let neighbors follow: larger `glutes` with `thighs`, `muscle` with `neck`, `weight` with `belly`.
+- Clothes follow the body by themselves. Look at front, side and back after every change.
+
+| Person | Sliders |
+|---|---|
+| Swimmer | `athletic`, `shoulders: 1.15, hips: .95, armLength: 1.04` |
+| Dancer | `slim`, `muscle: 1.1, legLength: 1.06, neck: .92, glutes: 1.05` |
+| Blacksmith | male, `muscular`, `weight: 1.2, belly: 1.15, handSize: 1.15, arms: 1.15` |
+| Motherly cook | female, `weight: 1.4, bust: 1.3, hips: 1.12, belly: 1.15` |
+| Runner | `slim`, `muscle: 1.15, calves: 1.12, legLength: 1.05` |
+| Old wizard | male, `elder`, `weight: .8, shoulders: .9` |
+| Dwarf | male, `stocky`, `weight: 1.35, legLength: .74` |
+
+From here on: how the form itself works, for modeling by hand or for changing `body.js`.
 
 ## 1. Ring table (adult, average male build, HU at 7.5 heads)
 Axis vertical through the body. `w` half width without arms, `f` / `b` front and back depth from the ring center, `z` the center's offset.
@@ -45,6 +80,8 @@ form a V and matter more than the throat. The back of the neck starts higher tha
 4. Carve or add definition only as far as the style and body fat justify.
 
 ## 4. Builds
+In code these are the types of section 0. By hand:
+
 | Build | Change |
 |---|---|
 | Slim | all depths -10-15%; ribs, collarbones and pelvis points show |

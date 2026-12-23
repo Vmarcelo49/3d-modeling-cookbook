@@ -3,6 +3,9 @@
 Turning any parametric character into a creator with sliders, swappable parts and saving. Read the guides for the
 parts involved first: an editor multiplies the flaws of its base model.
 
+**A working body to copy:** `starters/body.js` is an editor body in one file: two bases, 18 sliders with tested limits (`SLIDERS`), ready types (`TYPES`), clear errors. `starters/hands.js` does the same for hand poses.
+Build the interface from these lists instead of writing a second set of names.
+
 ## 1. State
 - One object of defaults and one of current values. Merge saved data over defaults, so old saves survive new options.
 - Express parameters as **multipliers or offsets from the base** (jaw 1.0, chin +.02), not absolute coordinates.

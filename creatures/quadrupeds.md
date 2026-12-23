@@ -8,13 +8,24 @@ Animals stand on toes or nails. What looks like a backward knee is the heel.
 
 | Joint | Front leg | Hind leg |
 |---|---|---|
-| Top | shoulder blade, lies on the rib cage, slopes forward and down | hip, high at the rump |
-| Middle | elbow, close to the belly line, points **back** | knee (stifle), at the belly line, points **forward** |
-| Low | wrist, halfway down, nearly straight | heel (hock), a third up, points **back** |
-| End | paw or hoof | paw or hoof, below the hip |
+| Top | shoulder blade, lies on the rib cage, slopes forward and down | hip, high in the rump and a hand's width in front of its end |
+| Middle | elbow, close to the belly line, points **back** | knee (stifle), at the belly line, points **forward**, well in front of the hip |
+| Low | wrist, a quarter up, nearly straight | heel (hock), a quarter up (horse .4), points **back**, below the end of the rump |
+| End | paw or hoof, below the elbow | paw or hoof, below the heel |
 
+**Plumb line test (side view).** Drop a line from the rearmost point of the rump: it must touch the back of the heel and the foot must stand on it. If the rump hangs behind the line like a shelf, or the heel is under the belly, the hind leg is in the wrong place, whatever the rest looks like.
+Tested positions with the shoulder height as 1, front positive, rump ending at z = -.53:
+
+| z / y | Hip | Knee | Heel | Foot | Shoulder | Elbow | Wrist | Front foot |
+|---|---|---|---|---|---|---|---|---|
+| Dog, cat | -.36 / .75 | -.30 / .47 | -.53 / .25 | -.52 / .08 | .31 / .78 | .27 / .50 | .29 / .23 | .305 / .08 |
+| Horse | -.34 / .87 | -.265 / .60 | -.475 / .40 | -.465 / .10 | .33 / .87 | .265 / .58 | .28 / .365 | .305 / .10 |
+| Bear (whole sole on the ground) | -.29 / .67 | -.25 / .38 | -.42 / .125 | sole from -.50 to -.20 | .30 / .75 | .27 / .43 | .29 / .16 | .30 / .09 |
+
+From behind: legs parallel, heels neither touching nor pointing outward, thighs the widest part.
+The thigh is one broad mass from the flank to the end of the rump, half as deep as the leg is long; it narrows quickly to the heel. Below the heel and wrist everything is thin and vertical.
 Seen from the side the front leg is a gentle column, the hind leg a clear Z. Straight hind legs turn an animal into a table.
-Thickness: thigh and shoulder are broad and flat against the body, everything below the wrist and heel is thin.
+Animals on toes: cat, dog, fox, wolf. On nails: horse, cow, deer. On the whole sole: bear, badger, rabbit at rest; their heel lies on the ground and the foot is long.
 
 ## Proportions
 
@@ -41,6 +52,8 @@ Stylize by enlarging the head (1.2-1.6 times), shortening the legs and simplifyi
 | Looks like | Cause and fix |
 |---|---|
 | Table with a head | straight hind legs, legs at the corners: add the Z, move legs under the body |
+| Rump hangs over the hind legs like a shelf | heel and foot too far forward, or the trunk too long at the back: plumb line test, move heel and foot back or end the rump earlier |
+| Hind legs look borrowed | no thigh: the upper leg must be as deep as a third of the trunk length and merge with flank and rump |
 | Sausage body | no chest and waist: deepen the chest, raise the belly behind the ribs |
 | Human in costume | front legs bend like knees: elbow must point back |
 | Duck-faced horse | muzzle too flat and wide: deep cheek at the back, narrow bridge, square end |

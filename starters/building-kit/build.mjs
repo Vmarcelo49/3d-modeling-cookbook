@@ -14,6 +14,7 @@ import K from '../../scripts/sdfkit.js';
 import B from './kit.js';
 import L from './layout.js';
 import cast from './buildings.js';
+import { fresh } from '../../scripts/fresh.mjs';
 const here = dirname(fileURLToPath(import.meta.url)), req = createRequire(import.meta.url), fail = m => { console.error('BUILD STOPPED: ' + m); process.exit(1); }, TOP = ['look', 'style', 'grid', 'height', 'rise', 'thickness', 'chimney', 'modules', 'levels', 'line', 'person'];
 if (process.argv.includes('--help')) { console.log(`options: ${TOP.join(', ')}\nlook: ${Object.keys(B.LOOKS).join(', ')}\nstyle: ${Object.keys(B.STYLE).join(', ')}\n  surface: ${B.SURFACES.join(', ')} | floorType: ${B.FLOORS.join(', ')} | roofType: ${B.ROOFS.join(', ')}\nlevel: ${L.LEVEL.join(', ')}\npieces: ${B.kit().names.join(', ')}\nkinds for own pieces: ${B.KINDS.join(', ')}\nexamples: ${Object.keys(cast).join(', ')}\nMeaning: GUIDE.md`); process.exit(0); }
 if (process.argv[2] === '--copy') { const [n, f] = process.argv.slice(3); if (!cast[n] || !f) fail(`usage: node build.mjs --copy <${Object.keys(cast).join('|')}> my-building.js`); if (existsSync(resolve(f))) fail(`${f} exists already: choose another name`); writeFileSync(resolve(f), `// plan rows run from back to front, the last row faces the viewer. Letters = rooms, "." = outside. Options: GUIDE.md\nmodule.exports = ${JSON.stringify(cast[n], null, 1).replace(/"(\w+)":/g, '$1:').replace(/\[\s+(-?[\d.]+),\s+(-?[\d.]+),\s+"(\w+)"(?:,\s+"([\w-]+)")?\s+\]/g, (_, a, b, c, d) => `[${a}, ${b}, "${c}"${d ? `, "${d}"` : ''}]`)};\n`); console.log(`${f} written`); process.exit(0); }
@@ -40,6 +41,7 @@ if (kit.doorHole.h * k < person * 1.12) bad.push(`doors are ${(kit.doorHole.h * 
 console.log(`scale: made for people of ${person} m: door ${(kit.doorHole.w * k).toFixed(2)} x ${(kit.doorHole.h * k).toFixed(2)} m, wall ${(kit.H * k).toFixed(2)} m\ngrid ${kit.G * k} m, level ${kit.H * k} m, ${plan.size[0]} x ${plan.size[2]} cells, ${plan.size[1]} level(s)\n${used.length} different pieces, placed ${total} times (each ${(total / used.length).toFixed(1)} times on average); ${tri} triangles drawn, ${own} stored\n${used.map(n => `${n} x${plan.use[n]}`).join(', ')}`);
 if (total / used.length < 2.5 && total > 12) bad.push(`pieces repeat only ${(total / used.length).toFixed(1)} times on average: use fewer different pieces`);
 const show = bad.length ? 'MUST FIX\n' + [...new Set(bad)].map(v => '- ' + v).join('\n') : 'OK: all pieces fit the grid and each other'; console.log(show); for (const n of plan.notes) console.log('NOTE ' + n); if (single.length) console.log(`NOTE used only once: ${single.join(', ')}. Fine for a focal point, otherwise replace it by a repeated piece`);
+if (!cast[pos[1]]) { const t = fresh(P, cast, { few: 3 }); if (t) console.log(t); }
 if (o.review !== 0) { const run = a => new Promise(r => { const c = spawn(process.execPath, [join(here, '../../scripts/preview.mjs'), ...a, '--style', 'toon'], { stdio: ['ignore', 'pipe', 'pipe'] }); let t = ''; c.stdout.on('data', d => t += d); c.stderr.on('data', d => t += d); c.on('close', e => r(e ? t : '')); });
   const out = [await run([join(dir, 'building.glb'), join(dir, 'building-review.png'), '--views', 'high,scale,qback,top', '--cols', '2', '--size', '700', '--person', String(person)]), await run([join(dir, 'building-open.glb'), join(dir, 'building-open.png'), '--views', 'high,top', '--cols', '2', '--size', '700']), await run([join(dir, 'kit-sheet.glb'), join(dir, 'kit.png'), '--views', 'high', '--cols', '1', '--size', '1300'])]; for (const t of out) if (t) console.log(t);
   console.log(`\nLOOK at ${join(dir, 'building-review.png')} (outside), building-open.png (ground level without roof) and kit.png (pieces, walls and floors three in a row). Answer honestly, fix every "no" and build again:
@@ -52,5 +54,5 @@ if (o.review !== 0) { const run = a => new Promise(r => { const c = spawn(proces
 7. Open view. YES if every room can be reached through a door or arch.
 8. "scale" view. YES if the gray person fits through the door with a hand of space above the head.
 9. Colors. YES if walls, roof and trim differ clearly in light and dark and one accent repeats.
-Finish only after a round in which all answers are yes, or tell the user which are not.`); }
+One "no" means: not finished. Fix it, build, look again. Hand over with an open "no" only after five rounds, and then name each one to the user.`); }
 process.exit(bad.length ? 1 : 0);

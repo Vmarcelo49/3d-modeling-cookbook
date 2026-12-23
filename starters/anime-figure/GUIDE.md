@@ -1,7 +1,7 @@
 # Anime character builder
 
 Turns a short description file into a finished character: body, face, hair, layered clothes, contour, skeleton, weights. You decide the design; the code handles form, overlap and shading.
-The parts are neutral. A good result depends on **what you combine and change**, so do not ship the template or a cast member with new colors.
+The parts are neutral. A good result depends on **what you combine and change**, so do not ship the template or a cast member with new colors. The build compares your file with them and prints `MUST FIX design` with every value you have not decided yet.
 
 ## Steps
 1. Write five lines first: who, silhouette idea, main color / second color / accent, hero item, one asymmetry.
@@ -20,7 +20,8 @@ A misspelled option stops the build and prints the valid names. `node build.mjs 
   Hair contrasts with the clothes next to it. Neighboring layers differ clearly in lightness, also a scarf or cape lining against the garment below it.
 - **Edges:** give every outer garment an `edge` in the same accent. This one option adds the most finish.
 - **Asymmetry:** one glove, one pauldron, a strap, a tool, a tilted belt.
-- **Mood:** cheerful is `round` or `gentle` eyes, `smile` or `open`, light warm colors. Serious is `sharp`, `calm`, `browTilt: .01`. Older or sturdier: `frame` down, `face.taper` 2.5, `face.eyeH` .85.
+- **Mood:** cheerful is `round` or `gentle` eyes, `smile` or `open`, light warm colors. Serious is `sharp`, `calm`, `browTilt: .01`. Older or sturdier: `body` type `stocky` or `elder`, `face.taper` 2.5, `face.eyeH` .85.
+- **Body:** never leave it at `average`. Even under a coat, shoulders, hips and leg length change the outline.
 
 ## From request to options
 Values that still read when the whole figure is seen small. Combine and adjust them.
@@ -41,10 +42,32 @@ Values that still read when the whole figure is seen small. Combine and adjust t
 | beard, mustache | `beard: 'long'`, `'full'`, `'short'`, `'goatee'`, `'mustache'`; `beardColor` |
 | grumpy, stern, villain | `mouth: 'frown'`, `eyes: 'sharp'`, `face: { eyeH: .8, brow: 1.8, browTilt: .015 }` |
 | hair combed back, bald | `bangs: 'none'`; `hair: 'none'` |
+| hair behind the ear | `tuck: 'L'`, `'R'` or `'both'` with `long` or `bob`: shows the ear, frees the profile, good place for a clip or earring |
+| small or strong chin | `face: { chin: .4 }` soft and set back; `1.6` strong, with `taper: 2.5` for a sturdy man |
 | hat, glasses, animal ears, bag, weapon | `add` with a ready `item`, see below |
 | archer | `longbow` + `hold: 'L'` + `quiver`, one long glove |
 | scarf, bandana at the neck | `scarf` in a color that differs from the garment below |
 | glowing thing | a part with `glow: true` |
+| points forward, raises the staff, arms on the hips | `poses: { command: { L: 'staff', R: { arm: 'forward', hand: 'point' } } }`: a clip, see below |
+| tail, tentacles, animal legs, wheel instead of legs | `legs: false` and `limbs`: `../../human/hybrids.md`. Everything else in this guide stays valid |
+| tail or antennae besides legs | `limbs` alone (with bones), or the simpler items `tail`, `thin-tail` |
+
+## Body: `body`
+Two bases, `male` and `female`, and sliders as in a character editor: `body: { base: 'female', type: 'athletic', hips: 1.1, bust: .8 }`.
+1 = normal, .8 clearly less, 1.2 clearly more. Move three to five of them by .1-.3. Clothes, belts and bones follow.
+
+Sliders: `weight muscle shoulders chest bust waist belly hips glutes thighs calves arms neck handSize footSize torsoLength legLength armLength`.
+Types (ready sets, your sliders win): `average slim athletic muscular curvy heavy stocky lanky elder teen child`. `teen` and `child` have a fixed neutral trunk; `bust`, `hips` and `glutes` cannot be set there. Recipes per kind of person: `../../human/torso.md` section 0.
+
+## Hands: `hands`
+`hands: { L: 'open', R: 'fist' }` sets the built-in pose. Poses: `relaxed open flat splay fist grip point peace three four thumb-up ok pinch rock call claw`.
+Single fingers, 0 straight to 1 closed: `{ pose: 'fist', index: 0 }`, also `thumb middle ring pinky spread`. `hold: 'R'` closes the hand around a handle.
+Every rigged character also carries **all poses as animation clips**: `hand.L|fist`, `hand.R|point` ... In the game play one per hand over the walk or attack. Look at one: `node <skill>/scripts/preview.mjs hero.glb x.png --views "front@hand.R" --clip "hand.R|fist"`. More: `../../human/hands.md` section 7.
+
+## Arm poses: `poses`
+The mesh is built with the arms at the side, as a game needs it. A requested gesture becomes a clip and is shown in the review picture:
+`poses: { command: { L: 'staff', R: { arm: 'forward', hand: 'point' }, head: [0, -15, 0] } }` makes `pose|command`.
+Arms `L`, `R`: `forward up side staff hip chest raise down`, a point `[x, y, z]` for the wrist, or `{ arm, hand }`. What the hand holds stays upright. Other bones take degrees around x, y, z.
 
 ## Heights and positions (in head heights)
 Crown 7, head center 6.5, chin 6, neck 5.9, shoulder 5.6, chest 5.1, waist 4.5, hips 3.9, crotch 3.5, knee 2, ankle .4. Along the arm: 0 shoulder, 1 elbow, 2 wrist. The character's left is +x, front is +z.
@@ -54,7 +77,7 @@ All need `color`. Lengths `hem`, `top`, `y`, `to` are heights from the table abo
 
 | Garment | Main options (default) |
 |---|---|
-| `top` (required) | `neck` (6.0 high, 5.7 wide open), `sleeve` (none; .5 short, 1.1 elbow, 1.8 long), `flare`, `loose` (.03), `edge`, `stripe` |
+| `top` (required) | `neck` (6.0 high, 5.7 wide open), `sleeve` (none = armhole with the `edge` around it; .5 short, 1.1 elbow, 1.8 long), `flare`, `loose` (.03), `edge`, `stripe` |
 | `tights` / `trousers` | trousers: `loose` (.05; .1 baggy), `to` = height where they end. **Leave `to` out with boots**: they tuck in. 2.3 ends at the knee, 2.9 shorts; everything below shows skin |
 | `skirt` | `hem` (needed), `flare` (.3), `pleats` (0; 14-20), `point` (zigzag hem), `open` (.4 = open front, a coat skirt), `tail` (longer back), `lining`, `edge`, `bands: [[from, to, color]]` |
 | `jacket` | `hem` (needed; 4.7 cropped, 4.0 hip), `open: [hem, collar]` half gap (.1, .3), `sleeve` (1.8), `flare`, `loose` (.055), `sleeveBand: [from, to, color]`, `lining`, `edge` |
@@ -63,8 +86,8 @@ All need `color`. Lengths `hem`, `top`, `y`, `to` are heights from the table abo
 | `cape` | lies on the shoulders, closed by a clasp: `hem` (2.2), `gap` (1.75 back only; 1.3 reaches the upper arms), `flare`, `over` (.07; .12 above a jacket), `clasp` color or false, `lining`, `edge` |
 | `tails` | `list: [[angle, half width, top, length, spread]]`, angle 0 front, 3.14 back |
 | `belt` / `strap` | belt: `y` (4.42), `width`, `tilt`, `buckle`, `pouch: [[angle, size]]`, `over` (.05; .1 above skirt or apron). strap: across the chest |
-| `gloves` | `side` (both, L, R), `size` (.012; .045 heavy work glove), `cuff` (0; .06), `from` (1.72; 1.3 long), `fingers: false`, `edge` |
-| `boots` | `top` (1.7; .8 ankle), `heel` (.1; .05 flat), `loose` (.03; .07 sturdy), `straps: [heights]`, `cap` toe color, `sole`, `edge` |
+| `gloves` | `side` (both, L, R), `size` (.012; .045 heavy work glove; above .02 neighboring fingers join, fine for a mitten or fist, not for `peace`), `cuff` (0; .06), `from` (1.72; 1.3 long), `fingers: false`, `edge` |
+| `boots` | leave the garment out for **bare feet**. `top` (1.7; .8 ankle), `heel` (.1; .05 flat), `loose` (.03; .07 sturdy), `straps: [heights]`, `cap` toe color, `sole`, `edge` |
 | `scarf` | wrapped around the neck with a hanging end: `length` (1), `side` (1 left, -1 right, 0 two ends down the back), `ends: 2`, `edge`, `over` (.03; .1 above a jacket or collar) |
 | `bow`, `pauldron` | bow: ribbon on the chest, `y`, `length`, `gem`. pauldron: left shoulder |
 
@@ -73,7 +96,7 @@ Above a skirt or a jacket raise `over` of belt, apron, strap until nothing shows
 
 Character options besides the template: `shineAmount` (0-1 strength of the hair highlight, .15 for dark hair), `shine: false`, `blush: false`, `lashes: false`, `lash` (lash color), `ears: false`, `arm` (angle of the arms, 36),
 `head` (head size, 1.06; 1.15 younger).
-`face` defaults: `cheek` 1, `taper` 2, `point` .66, `nose` 1, `eyeX` .165, `eyeY` -.1, `eyeW` 1, `eyeH` 1, `tilt` 0 (degrees), `browY` .108 (above the eye center), `brow` 1 (thickness), `browTilt` 0 (+ stern, - worried, up to .02), `mouthY` -.33, `mouthW` 1. Leave positions alone; change sizes by 10-25%.
+`face` defaults: `cheek` 1, `taper` 2, `point` .66, `nose` 1, `eyeX` .165, `eyeY` -.1, `eyeW` 1, `eyeH` 1, `tilt` 0 (degrees), `browY` .108 (above the eye center), `brow` 1 (thickness), `browTilt` 0 (+ stern, - worried, up to .02), `mouthY` -.33, `mouthW` 1, `chin` 1 (forward in profile, .4 to 1.6). Leave positions alone; change sizes by 10-25%.
 
 ## Objects: `add`
 **Ready ones first:** `{ item: 'sword' }`, optionally with `colors: [...]`, `on`, `at`, `turn`, `scale`.
@@ -95,6 +118,8 @@ Held: `hammer axe sword spear staff lantern-staff lantern wand book shield longb
 Colors that glow: `glow: true` (exported as emissive; the engine's bloom does the rest). `flat: true` is unlit without glow. `mirror: true` doubles an object on head or trunk.
 Sizes to keep in mind: head surface x ±.37, front z +.35, back -.42, top +.5, hair adds about .1. Chest front z about +.27, back -.27. Each piece must sink about .02 into its neighbor.
 
+**Long handles** are gripped near the middle: center of the shaft at y 0 to .6. With the shaft only above the fist, a staff or trident stands far above the head.
+
 **Hands are different:** the origin is the grip and +y leaves the fist on the thumb side. In the rest pose (arms hanging) a sword, staff or hammer therefore points **forward**; that is correct for a game character.
 It rises when the elbow bends, so **judge held objects in the walking pose row**. Do not attach them to the hips to make them look upright: they would stay behind. `upright: true` makes an object vertical in the rest pose only, for statues.
 
@@ -102,20 +127,23 @@ It rises when the elbow bends, so **judge held objects in the walking pose row**
 ```
 extra: ({ B, K, put, cloth, panel, band, lathe }) => {
   // put(name, mesh, kind, bone). kind: cloth | metal | skin | flat (unlit) | hair. bone as above
-  const over = d => (x, y, z) => B.torso(x, y, z) - d;            // surface around the torso: .036 lies on a shirt, .09 on a jacket
+  const over = d => (x, y, z) => B.clothed(x, y, z) - d;          // surface around the dressed trunk: .036 lies on a shirt, .09 on a jacket
   const front = (x, y, d) => K.project(over(d), [x, y, 1.5], [0, 0, -1])[2]; // z of that surface, seen from the front
   // sash: strap through rough points, moved onto the surface
   put('sash', band(over(.036), [[-.3, 5.7, .1], [0, 5.1, .4], [.35, 4.5, .2]], { w: .06, color: '#c8443c' }), 'cloth', 'chest');
 },
 ```
-`cloth(field, { lo, hi, keep, color, edge })` grows a garment from `B.torso`, `B.armF`, `B.legF`, `B.lower`, `B.handF`: see any entry of `WEAR` in `figure.js`. More recipes: `../cookbook.mjs`.
+`cloth(field, { lo, hi, keep, color, edge })` grows a garment from `B.clothed` (trunk as cloth lies on it; the bare `B.torso` would sink into the `top`), `B.armF`, `B.legF`, `B.lower`, `B.handF`: see any entry of `WEAR` in `figure.js`. More recipes: `../cookbook.mjs`.
 Extra hair locks: `locks: [{ p: [[x, y, z], ...], w: .1 }]` in head space (center 0, chin -.5).
 
 ## Problems
 | Symptom | Fix |
 |---|---|
+| Profile without an eye | side locks too far forward: own `locks` stay at z below .17 at eye height |
+| Same body as every other character | `body` still average: type plus three sliders |
 | Looks like a plain mannequin | fewer than three layers, no `edge`, no large shape: see design rules |
 | Lower layer shows through | raise `over`, or `loose` of the outer garment |
 | Object floats or sits wrong | look closer: `node <skill>/scripts/preview.mjs hero.glb x.png --style toon --views q@hand.R@pose,front@head,side@head` and change `at` by the visible distance (a head is 1) |
-| Too many triangles | the budget counts the model without contour (40-65k). `--quality .8` lowers it; `--line 0` drops the contour mesh if the engine draws its own |
+| Too many triangles | the budget counts the model without contour (40-70k). `--quality .8` lowers hair, face and limbs a little; long hair (20k) and suckers cost the most. `--line 0` drops the contour mesh if the engine draws its own |
+| "body stretches when ... moves" (own meshes from `extra`) | give the bone as fourth argument of `put`, or keep arm bones away from trunk and hips |
 | Needs moving face, hair physics or clean loops | not included: say so, see `../../core/game-ready.md` |
