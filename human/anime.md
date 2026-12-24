@@ -34,15 +34,24 @@ A design sheet is a guide, not a tracing target. Prefer references without stron
 
 | Half width | Female base | Male base |
 |---|---|---|
-| Neck | .125 | .165 |
-| Shoulder joint x | .50 | .64 |
-| Rib cage | .40 | .53 |
-| Waist | .30 | .385 |
-| Hip | .47 | .425 |
+| Neck | .15 | .19 |
+| Shoulder joint x | .48 | .61 |
+| Rib cage | .46 | .56 |
+| Waist | .39 | .47 |
+| Hip | .57 | .55 |
 | Thigh / knee / calf / ankle | .24 / .15 / .145 / .08 | about 6% more |
 | Upper arm / wrist | .12 / .062 | .145 / .075 |
 
-- Legs are half the height or more. High waist, small rib cage, thin neck and wrists.
+| Depth, side view (front / back of the axis) | Female base | Male base |
+|---|---|---|
+| Chest | .43 / -.33 | .43 / -.39 |
+| Waist | .36 / -.19 | .37 / -.25 |
+| Hip | .33 / -.36 | .33 / -.37 |
+
+- **The trunk is about as deep as three quarters of its width.** Slim limbs, full trunk: a trunk scaled as thin as the limbs looks like a board from the side.
+- The front runs in one soft line from the chest over a slightly forward belly; the small of the back is hollow, seat and shoulder blades go back.
+- Short neck: shoulder joint .42 below the chin, the chest starts right at the pit of the neck.
+- Legs are half the height or more. High waist, thin wrists.
 - Suggest only: clavicle, knee, calf curve, shoulder. Leave out muscle borders, veins, sternum. More planes only for the fighting direction.
 - S-curve in side view: chest forward, lower back in, calves back. Straight columns look like dolls.
 - Hands follow `hands.md` with slimmer fingers; poses and clips are in its section 7; feet almost always become shoes, about .75 HU long.

@@ -27,7 +27,7 @@ What every builder with a data file does: stops at misspelled options and prints
 `MUST FIX design: 70% of this file is still the example ...` lists the values nobody has decided yet.
 
 ## The body: `body.js`
-There are two torsos, **male** and **female**, for every style. Anime is not a separate torso; it is the same one with a slimmer frame and less anatomy. Everything else is a slider, as in a character editor:
+There are two torsos, **male** and **female**, for every style. Anime is not a separate torso; it is the same one with slimmer limbs, a full trunk and less anatomy. Everything else is a slider, as in a character editor:
 ```
 body: { base: 'female', type: 'curvy', shoulders: 1.08, glutes: 1.2, legLength: 1.04 }
 ```

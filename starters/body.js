@@ -48,7 +48,7 @@ const YOUNG = { teen: { bust: 0, hips: .92, glutes: .75 }, child: { bust: 0, hip
 // what a style changes. width: thickness of the whole body; crotch, chin: heights that set the proportions; detail: 1 anatomy .. 0 smooth
 const STYLE = {
   realistic: { crotch: 3.52, chin: 6.5, width: { male: 1, female: 1 }, ankle: .3, upperArm: 1.36, foreArm: 1.1, stance: 0, detail: 1, hand: .8, arm: 42 },
-  anime: { crotch: 3.5, chin: 6, width: { male: .76, female: .69 }, ankle: .4, upperArm: 1.16, foreArm: 1.06, stance: .022, detail: .15, hand: .7, arm: 36 },
+  anime: { crotch: 3.5, chin: 6, width: { male: .76, female: .69 }, ankle: .4, upperArm: 1.16, foreArm: 1.06, stance: .022, full: 1, detail: .15, hand: .7, arm: 36 },
 };
 
 // readable values: base, type and sliders resolved to one flat list
@@ -76,6 +76,12 @@ const RINGS = [
   [3.52, [.5, .54], [.2, .2], [.24, .24], [-.05, -.05], 2], [3.72, [.69, .73], [.3, .3], [.43, .45], [-.03, -.03], 2.2], [3.98, [.68, .7], [.34, .33], [.4, .43], [-.02, -.02], 2.2],
   [4.3, [.62, .6], [.34, .32], [.31, .31], [0, 0], 2.2], [4.68, [.55, .47], [.34, .3], [.27, .24], [.01, .01], 2.2], [5.08, [.63, .53], [.41, .35], [.35, .3], [-.01, -.01], 2.3],
   [5.48, [.71, .58], [.44, .38], [.41, .35], [-.03, -.03], 2.3], [5.78, [.7, .58], [.37, .32], [.38, .33], [-.06, -.06], 2.2], [6.0, [.58, .48], [.26, .26], [.29, .29], [-.09, -.09], 2], [6.18, [.4, .33], [.18, .18], [.22, .22], [-.11, -.11], 2]];
+/* The anime trunk: slim limbs, but a full trunk. With a trunk as thin as the limbs a person looks like a board from the side.
+ * Same heights; half width, front, back in body units, [male, female]. The belly lies forward, the small of the back is hollow, chest and seat go back. */
+const FULL = [
+  [3.52, [.48, .5], [.2, .19], [.27, .27], 2.1], [3.72, [.545, .575], [.28, .27], [.34, .34], 2.2], [3.98, [.55, .57], [.33, .33], [.36, .36], 2.2],
+  [4.3, [.52, .505], [.36, .365], [.31, .29], 2.2], [4.68, [.47, .395], [.365, .36], [.25, .19], 2.2], [5.08, [.505, .41], [.385, .345], [.31, .245], 2.3],
+  [5.48, [.565, .455], [.4, .33], [.395, .335], 2.4], [5.78, [.56, .45], [.36, .285], [.41, .355], 2.3], [6.02, [.46, .37], [.26, .2], [.37, .32], 2.1], [6.2, [.31, .25], [.14, .11], [.31, .27], 2], [6.36, [.16, .13], [.04, .03], [.24, .21], 2]];
 const near = (y, c, w) => exp(-(((y - c) / w) ** 2));
 
 /* spec: base, type, sliders. style: a name from STYLE or an object with the same keys.
@@ -87,7 +93,8 @@ function makeBody(spec, style = 'realistic') {
   const fat = s.weight - 1, mu = s.muscle - 1, fatP = max(0, fat), muP = max(0, mu), D = clamp(st.detail + muP * .5);
 
   // ---------- trunk ----------
-  const rings = RINGS.map(([y, w, f, k, z, n]) => {
+  const A0 = !!st.full, kid = !!YOUNG[s.type], j = kid ? 0 : i, n0 = kid ? .9 : 1, fz = A0 ? m(.12, .13) : 0; // how much further forward the front of the full trunk lies
+  const rings = (st.full ? FULL.map(([y, w, f, k, n]) => [y, ...[w, f, k].map(l => l.map(() => l[j] * n0 / T)), [0, 0], n]) : RINGS).map(([y, w, f, k, z, n]) => {
     const up = smooth(5.3, 5.9, y) * smooth(6.25, 6.1, y), ch = near(y, 5.45, .5), wa = near(y, 4.66, .42), hi = near(y, 3.82, .48);
     return { t: H(y), n, z: W(z[i]),
       w: W(w[i]) * (1 + (s.shoulders - 1) * .75 * up + (s.chest - 1) * ch + (s.waist - 1) * wa + (s.hips - 1) * hi + fat * (.2 * ch + .52 * wa + .28 * hi) + mu * (.1 * ch + .07 * up)),
@@ -95,28 +102,28 @@ function makeBody(spec, style = 'realistic') {
       k: W(k[i]) * (1 + (s.chest - 1) * .8 * ch + (s.waist - 1) * .6 * wa + (s.glutes - 1) * .22 * hi + fat * (.22 * ch + .4 * wa + .18 * hi) + mu * .14 * ch) };
   });
   const trunk = loft({ a: [0, 0, 0], b: [0, 1, 0], side: [1, 0, 0], dome: .6, rings });
-  const bl = max(0, s.belly - 1) + fatP * .55, g = s.glutes ** .55, gz = -.24 - .07 * (s.glutes - 1);
+  const bl = max(0, s.belly - 1) + fatP * .55, g = s.glutes ** .55, gz = (A0 ? -.265 : -.24) - .07 * (s.glutes - 1);
   const core = (px, y, z) => { // rib cage to pelvis, without arms, chest and neck
     const x = abs(px); let d = trunk(x, y, z);
     if (bl > .02) d = uni(d, ell(x, y, z, 0, H(4.32 - .06 * bl), W(.1 + .1 * bl), W(.42 + .16 * bl), sy * (.46 + .04 * bl), W(.24 + .3 * bl)), W(.22));
     return uni(d, ell(x, y, z, W(.31) * mix(1, s.hips, .7), H(3.72), W(gz), W(m(.31, .33)) * mix(g, 1, .4), sy * .33 * mix(g, 1, .3), W(.27) * g), W(mix(.16, .1, D)));
   };
-  const sh = [W(m(.8, .69)) * s.shoulders * (1 + .05 * mu + .04 * fat), H(5.93), W(-.08)], big = (1 + .17 * mu + .08 * fat) * mix(1, s.arms, .6);
-  const neckR = min(W(m(.25, .2)) * s.neck * (1 + .22 * mu + .16 * fat), .32), nTop = chin + .28, nz = mix(-.045, -.07, D);
-  const b = s.bust, r = W(.215) * b ** .45, bc = [W(.27 + .025 * (b - 1)), H(5.42) - W(.05) * (b - 1), W(.235 + .05 * (b - 1)) + W(m(.05, 0))];
-  const bust = b > .05 ? (x, y, z) => uni(ell(x, y, z, ...bc, r, r * .97, r * .95), cap(x, y, z, W(.33), H(5.78), W(.12), ...bc, W(.08), r * .8), W(.12)) : null; // teardrop: full below, fading up into the chest
+  const sh = [W(m(.8, .69)) * s.shoulders * (1 + .05 * mu + .04 * fat), H(5.93) + (A0 ? .075 * sy : 0), A0 ? -.05 : W(-.08)], big = (1 + .17 * mu + .08 * fat) * mix(1, s.arms, .6);
+  const neckR = min(W(m(.25, A0 ? .212 : .2)) * s.neck * (1 + .22 * mu + .16 * fat), .32), nTop = chin + .28, nz = mix(-.045, -.07, D);
+  const b = s.bust, r = W(A0 ? .25 : .215) * b ** .45, bc = [W((A0 ? .29 : .27) + .025 * (b - 1)), H(A0 ? 5.47 : 5.42) - W(.05) * (b - 1), W((A0 ? .36 : .235) + .05 * (b - 1)) + W(m(.05, 0))];
+  const bust = b > .05 ? (x, y, z) => uni(ell(x, y, z, ...bc, r, r * .97, r * .95), cap(x, y, z, W(.33), H(A0 ? 5.86 : 5.78), W(A0 ? .17 : .12), ...bc, W(.08), r * (A0 ? .88 : .8)), W(.12)) : null; // teardrop: full below, fading up into the chest
   const chestM = 1 + .3 * mu, young = !!YOUNG[s.type] || !!st.young; // young: smooth trunk, no chest plates
   const torsoOf = cloth => (px, y, z) => {
     const x = abs(px); let d = core(x, y, z);
-    d = uni(d, cap(x, y, z, W(.14), H(6.34), W(-.16), sh[0] * .77, H(6.05), W(-.12), W(m(.13, .08)) * (1 + .5 * mu), W(.12)), W(.16));                                                // trapezius slope
-    if (!young && (m(1, 0) || D > .1)) d = uni(d, ell(x, y, z, W(.3), H(5.55), W(m(.17, .1)), W(m(.37, .3)), sy * m(.25, .2), W(m(.23, .18)) * chestM), W(.16));                                     // chest plates
+    d = uni(d, cap(x, y, z, W(.14), H(A0 ? 6.3 : 6.34), W(-.16), sh[0] * .77, H(6.05) + (A0 ? .06 : 0), W(-.12), W(m(.13, .08)) * (1 + .5 * mu), W(.12)), W(.16));                                                // trapezius slope
+    if (!young && (m(1, 0) || D > .1)) d = uni(d, ell(x, y, z, W(.3), H(A0 ? 5.6 : 5.55), W(m(.17, .1) + fz), W(m(.37, .3)), sy * m(.25, .2), W(m(.23, .18)) * chestM), W(A0 ? .26 : .16));                                     // chest plates
     if (D > .3) d = uni(d, ell(x, y, z, W(.3), H(5.62), W(-.2), W(m(.27, .22)), sy * .36, W(m(.2, .16)) * (1 + .2 * mu)), W(.14));                                                    // shoulder blade
     if (muP > .15) d = uni(d, ell(x, y, z, W(m(.5, .4)), H(5.3), W(-.12), W(.16) * (1 + .5 * muP), sy * .42, W(.2)), W(.16));                                                          // latissimus: the V shape
-    if (bust) { d = uni(d, bust(x, y, z), W(mix(.1, .07, D))); if (cloth) d = uni(d, cap(x, y, z, 0, bc[1] + r * .1, bc[2] - r * .1, bc[0], bc[1], bc[2], r * .86, r * .92), W(.1)); } // cloth bridges the gap between high points
+    if (bust) { d = uni(d, bust(x, y, z), W(A0 ? .17 : mix(.1, .07, D))); if (cloth) d = uni(d, cap(x, y, z, 0, bc[1] + r * .1, bc[2] - r * .1, bc[0], bc[1], bc[2], r * .86, r * .92), W(.1)); } // cloth bridges the gap between high points
     if (D > .5) d = uni(d, cap(x, y, z, W(.07), H(6.13), W(.09), sh[0] * .83, H(6.12), W(-.02), W(.026)), W(.07));                                                                    // collarbone
     d = uni(d, cap(x, y, z, 0, H(6.02), W(-.15), 0, nTop, nz, neckR * 1.05, neckR), W(.14));                                                                                         // neck
     if (D > .5) d = uni(d, cap(x, y, z, .24, chin + .3, -.09, W(.07), H(6.14), W(.06), .035, W(.04)), .06);                                                                           // neck muscle, ear to pit of the neck
-    return uni(d, ell(x, y, z, sh[0] - W(.04), sh[1] - sy * .09, sh[2], W(m(.235, .185)) * big, sy * m(.25, .21) * mix(1, big, .5), W(m(.24, .19)) * big), W(.16));                // cap of the shoulder
+    return uni(d, ell(x, y, z, sh[0] - W(.04), sh[1] - sy * .09, sh[2], W(m(.235, .185)) * big, sy * m(.25, .21) * mix(1, big, .5), W(m(.24, .19) * (A0 ? 1.2 : 1)) * big), W(A0 ? .24 : .16));                // cap of the shoulder
   };
   const torso = torsoOf(false), clothed = bust ? torsoOf(true) : torso;
 
@@ -127,7 +134,7 @@ function makeBody(spec, style = 'realistic') {
   const upperArm = loft({ a: sh, b: el, side, rings: R([[-.02, .19, .2, .2, 1], [.16, .222, .22, .22, 1], [.36, .19, .2, .2, 1], [.6, .172, .2, .18, 1], [.85, .15, .15, .15, .4], [1, .142, .135, .15, .2]], e => ag * mix(1, up, e)) });
   const foreArm = loft({ a: el, b: wr, side, rings: R([[-.04, .14, .135, .145, .2], [.2, .175, .165, .15, 1], [.45, .155, .14, .13, .8], [.75, .117, .1, .1, .3], [1.02, .115, .082, .082, .1]], e => ag * mix(1, fo, e)) });
   const armF = (px, y, z) => { const x = abs(px); return uni(upperArm(x, y, z), foreArm(x, y, z), W(.08)); };
-  const hx = mix(1, s.hips, .7), hip = [W(m(.36, .37)) * hx + st.stance, H(3.72), W(-.04)], kn = [W(m(.3, .27)) * mix(1, hx, .5) + st.stance, H(2.08), 0], an = [W(.26) + st.stance, st.ankle, W(-.08)];
+  const hx = mix(1, s.hips, .7), hip = [W(m(.36, .37)) * hx + st.stance + (A0 ? (j ? .045 : .02) : 0), H(3.72), W(-.04)], kn = [W(m(.3, .27)) * mix(1, hx, .5) + st.stance + (A0 ? (j ? .03 : .01) : 0), H(2.08), 0], an = [W(.26) + st.stance + (A0 ? (j ? .02 : .01) : 0), st.ankle, W(-.08)];
   const tg = s.thighs, tm = 1 + .3 * fat + .1 * mu, cg = s.calves, cm = 1 + .2 * fat + .15 * mu;
   const thigh = loft({ a: hip, b: kn, side: [-1, 0, 0], rings: R([[0, .35, .33, .36, 1], [.16, .35, .35, .35, 1], [.45, .3, .33, .29, 1], [.75, .235, .25, .23, .6], [.95, .222, .225, .2, .15], [1.05, .21, .215, .19, .1]], e => m(1, .98) * mix(1, tm * tg, e)) });
   const shin = loft({ a: kn, b: an, side: [-1, 0, 0], rings: R([[-.05, .215, .22, .19, .1], [.08, .2, .2, .2, .4], [.3, .222, .165, .275, 1], [.5, .19, .15, .225, 1], [.8, .125, .12, .13, .3], [1, .12, .125, .13, .1]], e => m(1, .95) * mix(1, cm * cg, e)) });

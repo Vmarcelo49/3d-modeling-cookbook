@@ -79,7 +79,7 @@ function eyes(P, H, skin) { // returns meshes: { plate (unlit), lines (unlit), r
     lay(plate, H.base, wide, [.97, .965, .98], deep(-.02, s), s);
     // shadow of the upper lid across the white: without it the eye stares
     lay('shade', H.base, S2.all(wide, (x, y) => -(eye.shape(x, y + .02))), [.78, .77, .88], deep(-.0185, s), s);
-    lay('iris', H.base, S2.all(I, wide), irisColor, deep(-.017, s), s, undefined, .0055, 0); // keeps all its points: they carry the gradient
+    lay('iris', H.base, S2.all(I, wide), irisColor, deep(-.017, s), s, undefined, .0085, 0); // keeps all its points: they carry the gradient
     lay('iris', H.base, S2.all(S2.ellipse(cx, py, ir * .34, ih * .36), wide), lerp3(D, [.02, .01, .04], .6), deep(-.0155, s), s, undefined, .003);
     const hx = -s; // lights stay on the same side in both eyes: not mirrored. One large under the lid, one small opposite
     lay('iris', H.base, S2.any(S2.ellipse(cx + hx * ir * .46, min(cy + ih * .5, top - .013 - .07 * (top - low)), .0085 + .07 * (top - low), .0085 + .095 * (top - low)), S2.ellipse(cx - hx * ir * .5, cy - ih * .3, .0075, .009)), WHITE, deep(-.013, s), s, undefined, .003);

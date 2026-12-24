@@ -2,7 +2,7 @@
 
 The torso is two solid masses, **rib cage and pelvis**, joined by a flexible waist. Model those and the muscles almost place
 themselves. **There are only two torsos, male and female.** This guide holds the male base; `torso-female.md` lists only the differences.
-A style (realistic, anime) is not another torso: it is the same one, slimmer, with longer legs and less anatomy. Every body type is one of the two bases plus sliders.
+A style (realistic, anime) is not another torso with other rules: anime has slimmer limbs, longer legs, less anatomy and its own ring table (`FULL` in `body.js`), so the trunk stays full while the limbs get thin. Every body type is one of the two bases plus sliders.
 
 ## 0. In code: do not model it, set it
 `starters/body.js` holds both bases. The anime and human builders use it, and so can your own code. Work as in a character editor:
