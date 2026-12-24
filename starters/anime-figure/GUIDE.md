@@ -41,6 +41,7 @@ Values that still read when the whole figure is seen small. Combine and adjust t
 | old | `age: .9` (drawn lines; .4 middle-aged), gray or white hair, `eyes: 'gentle'`, `face: { eyeH: .75 }` |
 | beard, mustache | `beard: 'long'`, `'full'`, `'short'`, `'goatee'`, `'mustache'`; `beardColor` |
 | grumpy, stern, villain | `mouth: 'frown'`, `eyes: 'sharp'`, `face: { eyeH: .8, brow: 1.8, browTilt: .015 }` |
+| colored strand, two-tone hair | `streak: { color, at: 35, width: 24 }`: whole locks in another color. `at` degrees from the middle of the forehead, + the character's left, 180 the back or ponytail; `mirror: true` both sides; a list for several. `hairTip` colors the ends |
 | hair combed back, bald | `bangs: 'none'`; `hair: 'none'` |
 | hair behind the ear | `tuck: 'L'`, `'R'` or `'both'` with `long` or `bob`: shows the ear, frees the profile, good place for a clip or earring |
 | small or strong chin | `face: { chin: .4 }` soft and set back; `1.6` strong, with `taper: 2.5` for a sturdy man |
@@ -117,8 +118,8 @@ All need `color`, none is required. Lengths `hem`, `top`, `y`, `to` are heights 
 | `suit` | one piece, close to the skin: swimsuit, leotard, wetsuit, hero or space suit. `sleeve` (none; .5, 1.8), `leg` (none = cut like briefs; 2.6 above the knee, .7 long), `neck` (5.45; 6 closed), `back`, `edge`, `stripe` (color of the sides) |
 | `shorts` | wide, with room at the hem: `to` (2.72; 3.1 short, 2.1 below the knee), `loose` (.1), `waist`, `hem`, `cord` colors, `print: ['#..', '#..']` flowers all around, or `print: { kind: 'flower', colors, leaves }`, `kind` also `dot`, `star` |
 | `sarong` | cloth knotted at the hip, open over one thigh: `hem` (2.12), `side` (`'L'`), `flare`, `edge`, `lining`, `bands` |
-| `skirt` | `hem` (2.2, at the knee; .5 = floor), `flare` (.3), `pleats` (0; 14-20), `point` (zigzag hem), `open` (.4 = open front, a coat skirt), `tail` (longer back), `lining`, `edge`, `bands: [[from, to, color]]` |
-| `jacket` | `hem` (needed; 4.7 cropped, 4.0 hip), `open: [hem, collar]` half gap (.1, .3), `sleeve` (1.8), `flare`, `loose` (.055), `sleeveBand: [from, to, color]`, `lining`, `edge` |
+| `skirt` | `hem` (2.2, at the knee; .5 = floor), `flare` (.3), `pleats` (0; 14-20, with darker folds), `point` (zigzag hem), `open` (.4 = open front, a coat skirt), `tail` (longer back), `lining`, `edge`, `bands: [[from, to, color]]` |
+| `jacket` | `hem` (needed; 4.7 cropped, 4.0 hip: hangs over a closed skirt), `open: [hem, collar]` half gap (.1, .3), `sleeve` (1.8), `flare`, `loose` (.055), `sleeveBand: [from, to, color]`, `lining`, `edge` |
 | `collar` | `height` (.3), `gap` (.5), `spread`, `lining`, `edge` |
 | `apron` | `hem` (2.6), `width` (1.15; 1.8 wraps the sides), `bib` (true), `bibWidth` (.25), `tie` color, `pockets: [[side -1..1, height 0..1]]`, `over` (.09; raise above a jacket or skirt) |
 | `cape` | lies on the shoulders, closed by a clasp: `hem` (2.2), `gap` (1.75 back only; 1.3 reaches the upper arms), `flare`, `over` (.07; .12 above a jacket), `clasp` color or false, `lining`, `edge` |
@@ -191,10 +192,13 @@ Extra hair locks: `locks: [{ p: [[x, y, z], ...], w: .1 }]` in head space (cente
 | Profile without an eye | side locks too far forward: own `locks` stay at z below .17 at eye height |
 | Same body as every other character | `body` still average: type plus three sliders |
 | Looks like a plain mannequin | fewer than three layers, no `edge`, no large shape: see design rules |
+| `MUST FIX layer` | two garments pass through each other at that height: change `loose`, `flare` or `hem` as the line says |
+| `CONSIDER color` | neighbors of nearly the same color melt together: one clearly lighter, or both exactly equal |
 | Lower layer shows through | raise `over`, or `loose` of the outer garment |
 | Object floats or sits wrong | look closer: `node <skill>/scripts/preview.mjs hero.glb x.png --style toon --views q@hand.R@pose,front@head,side@head` and change `at` by the visible distance (a head is 1) |
 | Too many triangles | the budget counts the model without contour (50-80k is usual, 80k the limit). `--quality .8` lowers hair, face and limbs a little; long hair (20k) and suckers cost the most. `--line 0` drops the contour mesh if the engine draws its own |
 | "body stretches when ... moves" (own meshes from `extra`) | give the bone as fourth argument of `put`, or keep arm bones away from trunk and hips |
 | Eyes sink below the cheek or lids overlap | two keys close the eyes at once: see Moving face |
+| Bare skin below a skirt in a jump or fall | add `tights`, or `shorts` with `to: 3.1` and `loose: .03`, below the skirt |
 | Leg shows through a skirt in a run | more `flare`, or a slit (`open`); `swing: { cloth: .6 }` calms it |
 | Needs real physics in the game | the bones are ready: `../../core/game-ready.md`, Swinging bones |

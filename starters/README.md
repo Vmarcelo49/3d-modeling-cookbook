@@ -67,7 +67,7 @@ Known limits: 120k-200k triangles at normal quality, about 90k with `--quality .
 hair is one simple recipe; a `child` gets child proportions but still a rather grown-up face; even triangles. Toes have no bones.
 
 ## anime-figure
-Inset eyes, lock hair, layered garments, bare feet or boots, other limbs instead of legs, props, skeleton, hand clips, movements, own arm poses. No garment is required: below lies a smooth closed body. 3 eye shapes, 4 hairstyles (tied in 4 ways or a bun, tucked behind the ear), 21 garments, blinking, speech and feelings as shape keys. `cast.js` shows two finished characters as data; `head.js`, `hair.js`, `figure.js` hold the parts.
+Inset eyes, lock hair, layered garments, bare feet or boots, other limbs instead of legs, props, skeleton, hand clips, movements, own arm poses. No garment is required: below lies a smooth closed body. 3 eye shapes, 4 hairstyles (tied in 4 ways or a bun, tucked behind the ear, colored strands), 21 garments, blinking, speech and feelings as shape keys. `cast.js` shows two finished characters as data; `head.js`, `hair.js`, `figure.js` hold the parts.
 ```
 node anime-figure/build.mjs hero.glb my-character.js                                     # builds, checks, writes hero-review.png
 node anime-figure/build.mjs body.glb my-character.js --bare 1                             # only the body, useful for making a garment from scratch

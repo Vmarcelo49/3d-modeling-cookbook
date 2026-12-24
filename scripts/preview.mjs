@@ -88,8 +88,8 @@ try{const others=Promise.all(more.map(m=>new Promise((ok,no)=>new THREE.GLTFLoad
   else w.material=new THREE.MeshStandardMaterial({color:0x9a928a,roughness:.8,side:THREE.DoubleSide});
   scene.add(w);
   if(glow&&(style==='toon'||style==='color')){const b=new THREE.Box3().setFromBufferAttribute(o.geometry.attributes.position),d=b.getSize(new THREE.Vector3()).length();if(!o.isSkinnedMesh)b.applyMatrix4(o.matrixWorld);if(d<size*.25){ // soft halo, only to show that this part emits light
-   const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),q=x.createRadialGradient(32,32,4,32,32,32),e=m.emissive.clone().convertLinearToSRGB(),h=[e.r,e.g,e.b].map(v=>Math.round(v*255)).join();q.addColorStop(0,'rgba('+h+',.75)');q.addColorStop(1,'rgba('+h+',0)');x.fillStyle=q;x.fillRect(0,0,64,64);
-   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));s.position.copy(b.getCenter(new THREE.Vector3()));s.scale.setScalar(d*2.4);scene.add(s)}}});
+   const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),q=x.createRadialGradient(32,32,4,32,32,32),e=m.emissive.clone().convertLinearToSRGB(),h=[e.r,e.g,e.b].map(v=>Math.round(v*255)).join();q.addColorStop(0,'rgba('+h+',.5)');q.addColorStop(1,'rgba('+h+',0)');x.fillStyle=q;x.fillRect(0,0,64,64);
+   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));s.position.copy(b.getCenter(new THREE.Vector3()));s.scale.setScalar(d*1.5);scene.add(s)}}});
  fill(scene);
  const rig=new THREE.Group();scene.add(rig);
  for(const [col,i,p] of [[0xfff1e0,.95,[-.75,.8,.55]],[0xbfd4ff,.22,[1,.1,.5]],[0xffffff,.45,[.3,.6,-1]]]){const l=new THREE.DirectionalLight(col,i);l.position.set(...p);rig.add(l)}

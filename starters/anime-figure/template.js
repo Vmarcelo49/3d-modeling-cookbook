@@ -13,7 +13,7 @@ module.exports = {
   iris: '#4a90c0',
   mouth: 'smile',          // calm | smile | smirk | open | frown
   face: { eyeH: 1, taper: 2, point: .64 }, // taper: 1.6 slim .. 2.6 sturdy jaw. point: .5 round .. .75 sharp chin
-  // hair
+  // hair. A strand in another color: streak, see GUIDE.md
   hair: 'tied',            // long | short | bob | tied | none
   tie: 'low',              // for tied: high | low | top | twin. tail: false makes a bun
   bangs: 'center',         // center | side | none
