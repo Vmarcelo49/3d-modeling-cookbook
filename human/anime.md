@@ -40,7 +40,7 @@ A design sheet is a guide, not a tracing target. Prefer references without stron
 | Waist | .39 | .47 |
 | Hip, widest at the top of the thigh | .62 | .59 |
 | Thigh / knee / calf / ankle | .29 / .155 / .175 / .10 | .27 / .165 / .19 / .11 |
-| Upper arm / wrist | .135 / .07 | .16 / .085 |
+| Upper arm / wrist | .115 / .073 | .15 / .098 |
 
 | Depth, side view (front / back of the axis) | Female base | Male base |
 |---|---|---|

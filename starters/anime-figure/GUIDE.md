@@ -150,9 +150,9 @@ Build them from simple shapes: `{ on, at, turn, scale, upright, parts: [ { shape
 
 `on` is the bone it follows: `head`, `neck`, `chest`, `spine`, `hips` (origin in the middle of that part, +y up, +z front, +x the character's left), or `hand`, `forearm`, `upperarm`, `thigh`, `shin`, `foot` with `.L` / `.R` (origin at the joint, same axes).
 Colors that glow: `glow: true` (exported as emissive; the engine's bloom does the rest). `flat: true` is unlit without glow. `mirror: true` doubles an object on head or trunk.
-Sizes to keep in mind: head surface x ±.37, front z +.35, back -.42, top +.5, hair adds about .1. Chest front z about +.27, back -.27. Each piece must sink about .02 into its neighbor.
+Sizes to keep in mind: head surface x ±.37, front z +.35, back -.42, top +.5, hair adds about .1. Chest front z about +.4, back -.36 (women) to -.4 (men), side .47 to .57; waist front +.36, back -.2; hips side .6. Each piece must sink about .02 into its neighbor. Body sliders move these surfaces, so look at the side view.
 
-**Where things sit** (`at`, `turn` for `on`): hat `head` [0, .36, -.065], inner radius .48. Ears, horns `head` [±.27, .47, 0], leaning out 16-28 degrees. Lens frames `head` [±.181, -.15, .375], turned ±12. Backpack `chest` [0, -.12, -.38] for a depth of .3. Quiver `chest` [-.08, -.02, -.35], `turn: [0, 0, -28]`. Side bag `hips` [.6, -.12, -.02], `turn: [0, 80, 0]`. Shield `forearm.L` [.46, -.31, .04], `turn: [0, 0, -54]`, with a peg behind it that reaches the arm: `cylinder` [.12, .22] at [0, -.1, 0]. Tail `hips` from [0, -.02, -.2].
+**Where things sit** (`at`, `turn` for `on`): hat `head` [0, .36, -.065], inner radius .48. Ears, horns `head` [±.27, .47, 0], leaning out 16-28 degrees. Lens frames `head` [±.181, -.15, .375], turned ±12. Backpack `chest` [0, -.12, -.5] for a depth of .3. Quiver `chest` [-.08, -.02, -.46], `turn: [0, 0, -28]`. Side bag `hips` [.66, -.12, -.02], `turn: [0, 80, 0]`. Shield `forearm.L` [.46, -.31, .04], `turn: [0, 0, -54]`, with a peg behind it that reaches the arm: `cylinder` [.12, .22] at [0, -.1, 0]. Tail `hips` from [0, -.02, -.28].
 Four worked examples in `items.js`, one for each way an object meets the body: `longbow` (grip in the fist), `lantern` (groups and glow), `straw-hat`, `glasses`. Use them as `{ item: 'lantern', colors: ['#..'] }` or copy the nearest into `parts` and change it.
 
 **Long handles** are gripped near the middle: center of the shaft at y 0 to .6. With the shaft only above the fist, a staff or trident stands far above the head.
@@ -193,7 +193,7 @@ Extra hair locks: `locks: [{ p: [[x, y, z], ...], w: .1 }]` in head space (cente
 | Looks like a plain mannequin | fewer than three layers, no `edge`, no large shape: see design rules |
 | Lower layer shows through | raise `over`, or `loose` of the outer garment |
 | Object floats or sits wrong | look closer: `node <skill>/scripts/preview.mjs hero.glb x.png --style toon --views q@hand.R@pose,front@head,side@head` and change `at` by the visible distance (a head is 1) |
-| Too many triangles | the budget counts the model without contour (40-70k). `--quality .8` lowers hair, face and limbs a little; long hair (20k) and suckers cost the most. `--line 0` drops the contour mesh if the engine draws its own |
+| Too many triangles | the budget counts the model without contour (50-80k is usual, 80k the limit). `--quality .8` lowers hair, face and limbs a little; long hair (20k) and suckers cost the most. `--line 0` drops the contour mesh if the engine draws its own |
 | "body stretches when ... moves" (own meshes from `extra`) | give the bone as fourth argument of `put`, or keep arm bones away from trunk and hips |
 | Eyes sink below the cheek or lids overlap | two keys close the eyes at once: see Moving face |
 | Leg shows through a skirt in a run | more `flare`, or a slit (`open`); `swing: { cloth: .6 }` calms it |

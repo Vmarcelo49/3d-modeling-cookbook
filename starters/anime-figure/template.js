@@ -28,7 +28,7 @@ module.exports = {
   // other limbs instead of legs (mermaid, octopus, centaur): legs: false, limbs: [...], see human/hybrids.md. A gesture: poses: { greet: { R: 'raise' } }
   // objects from simple shapes, see "Objects" in GUIDE.md. Sizes in head heights
   add: [
-    { on: 'hips', at: [.6, -.12, -.02], turn: [0, 80, 0], parts: [ // a side bag with flap and buckle
+    { on: 'hips', at: [.66, -.12, -.02], turn: [0, 80, 0], parts: [ // a side bag with flap and buckle
       { shape: 'box', size: [.5, .42, .2], color: '#7a5233', round: .06 },
       { shape: 'box', size: [.53, .24, .23], at: [0, .11, .005], color: '#5d3b27', round: .05 },
       { shape: 'box', size: [.08, .1, .04], at: [0, 0, .125], color: '#c9a24a', metal: true } ] },

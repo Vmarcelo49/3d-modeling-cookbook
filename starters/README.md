@@ -64,17 +64,17 @@ node human-figure/build.mjs out.glb --part hand                                 
 node human-figure/build.mjs --help                                                       # sliders with limits, types, poses
 ```
 Known limits: 120k-200k triangles at normal quality, about 90k with `--quality .6`; garment borders are vertex colors; eyelid rims and lips need `--quality 1.4` for close-ups;
-hair is one simple recipe; a `child` gets child proportions but still a rather grown-up face; even triangles, no animation loops. Toes have no bones.
+hair is one simple recipe; a `child` gets child proportions but still a rather grown-up face; even triangles. Toes have no bones.
 
 ## anime-figure
-Inset eyes, lock hair, layered garments, bare feet or boots, other limbs instead of legs, props, skeleton, hand clips, movements, own arm poses. No garment is required: below lies a smooth closed body. 3 eye shapes, 4 hairstyles (tied in 4 ways or a bun, tucked behind the ear), 21 garments. `cast.js` shows two finished characters as data; `head.js`, `hair.js`, `figure.js` hold the parts.
+Inset eyes, lock hair, layered garments, bare feet or boots, other limbs instead of legs, props, skeleton, hand clips, movements, own arm poses. No garment is required: below lies a smooth closed body. 3 eye shapes, 4 hairstyles (tied in 4 ways or a bun, tucked behind the ear), 21 garments, blinking, speech and feelings as shape keys. `cast.js` shows two finished characters as data; `head.js`, `hair.js`, `figure.js` hold the parts.
 ```
 node anime-figure/build.mjs hero.glb my-character.js                                     # builds, checks, writes hero-review.png
 node anime-figure/build.mjs body.glb my-character.js --bare 1                             # only the body, useful for making a garment from scratch
 node anime-figure/build.mjs lume.glb lume                                                # a demonstration character
 node anime-figure/build.mjs test.glb caio --hair long --hairColor "#a03a3a" --review 0   # one with changes
 ```
-Known limits: 40-70k triangles plus contour (`--line 0` removes it); the face does not animate; hair and skirt follow the body without physics bones; gloves thicker than `size: .02` join neighboring fingers.
+Known limits: 50-80k triangles plus contour (`--line 0` removes it); hair and cloth swing in the clips, real physics is up to the engine (`../core/game-ready.md`, Swinging bones); gloves thicker than `size: .02` join neighboring fingers.
 
 ## toy-avatar
 Drawn faces, slab hair, simple clothes, apron, carried objects, skeleton, movements. `cast.js` shows six characters, `items.js` four examples of attached objects.

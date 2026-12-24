@@ -27,7 +27,7 @@ a wrong guess would waste the work.
 | Subject and use | playable character, seen at mid distance | sets where detail is worth spending |
 | Style | the project's existing style; otherwise clean stylized | changes proportions, not just the shader |
 | Tool | what the project uses; otherwise code (see `core/techniques.md`) | same forms, different steps |
-| Engine and budget | glTF/GLB, 15k-65k triangles for a main character, a contour mesh not counted | drives mesh density and splits |
+| Engine and budget | glTF/GLB, 15k-80k triangles for a main character, a contour mesh not counted | drives mesh density and splits |
 | **Final size** | woman 1.60 m, man 1.75, chibi 1.2; doors, cars, animals from `core/scale.md` | files are in meters and must fit together in the game |
 | Moves? | yes: A-pose, rigged | joints need loops and clean weights |
 

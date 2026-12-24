@@ -59,12 +59,12 @@ Look for cloth stretched between the legs, legs through a skirt, arms through th
 - Crossfade .15-.25 s between idle, walk and run; walk to run with the same phase (both start with the left heel). .05 s into `hurt`.
 - Jump: `jump-start` once, from `leave` on move up, `jump-air` until the ground is near, `jump-land` once.
 - Fingers are never in these clips. Play `hand.L|fist` and `hand.R|fist` with a punch (`hands.md` section 7).
-- Hanging cloth and hats may go below the ground in `death` (`extras.soft`, in meters); let a hat fall off or lay the body on soft ground if it shows.
+- Long hair (up to about a tenth of a meter), hanging cloth and hats may go below the ground in `death` (`extras.soft`, in meters); let a hat fall off or lay the body on soft ground if it shows.
 - A gesture while walking: `pose|...` as a layer for the arms only.
 
 ## 4. A movement that is missing
 `starters/moves.js`: a movement is a function from time to a state (hips, trunk, head, arms, feet; listed at `REST`), and `solve` finds the bones for any body. Add it to `MOVES` and `NAMES`, start from a similar one,
 and name only what changes. Order for good motion: feet first, then hips, then trunk, arms last. Anticipation before a blow, a short hold at its end, a slower way back.
 
-Known limits: hair, skirts and capes follow the body stiffly; one style per movement; no turning, climbing or swimming.
+Known limits: hair, skirts and capes swing by a calculated curve, they do not react to the ground or to each other; one style per movement; no turning, climbing or swimming.
 The curves of trunk and arms (`moves-data.js`) were measured on the Universal Animation Library by Quaternius (CC0).
