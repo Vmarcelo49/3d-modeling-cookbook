@@ -247,7 +247,7 @@ function figure(spec, { quality = 1, line = .0075, rig = true } = {}) {
   if (canvas) {
     const y0 = bare ? 4.49 : full ? 4.1 : wear.boots ? max(.45, (wear.boots.top ?? 1.7) - .3) : .45, y1 = noTop ? 5.86 : 4.46, G = bare ? B.upper : (x, y, z) => uni(B.upper(x, y, z), B.lower(x, y, z, 0), .03);
     const m = K.trim(K.surfaceNets(G, { lo: [noTop ? -B.el[0] - .25 : -B.lim.x, max(.3, y0 - .1), B.box.lo[2]], hi: [noTop ? B.el[0] + .25 : B.lim.x, y1 + .1, B.box.hi[2]], h: .028, color: () => skin }), (x, y, z) => { const t = B.onArm(x, y, z); return min(y1 - y, t > .25 ? .74 - t : y - y0); });
-    put('bare', K.simplify(m, { tol: .0035, sdf: G }), 'skin'); if (noTop && (P.bodyLines ?? Object.keys(wear).length > 0)) bodyLines(B, P, put); // without clothes it stays plain
+    put('bare', K.simplify(m, { tol: .0048, sdf: G }), 'skin'); if (noTop && (P.bodyLines ?? Object.keys(wear).length > 0)) bodyLines(B, P, put); // without clothes it stays plain
   }
   // visible skin only: neck, hands, forearms and whatever the wardrobe leaves open
   const neckTop = HEAD - .24, show = P.show || {};
@@ -261,7 +261,7 @@ function figure(spec, { quality = 1, line = .0075, rig = true } = {}) {
   lims.forEach((l, i) => { let q = l, fit; const s = [].concat(l.size ?? []), side = y => [ring(B.core, PI / 2, y), ring(B.core, 0, y), ring(B.core, PI, y)]; // 'body': the limb continues the trunk, at least as wide and deep as the hips it surrounds
     if (s[0] === 'body' && Array.isArray(l.points)) { const y0 = l.points[0][1], [w, f, k] = side(y0); if (!(w > .1)) throw new Error(`limbs[${i}]: size 'body' needs a first point between 3.8 and 4.6 high, 4.4 is the belt`); s[0] = [w + .03, (f + k) / 2 + .03]; q = { ...l, size: s }; fit = y => { if (y < 3.3) return null; const [a, b, c] = side(y); return a > .1 ? [a + .03, (b + c) / 2 + .03, (b - c) / 2] : null; }; }
     for (const g of LIMBS.limb(q, i, fit, quality)) { put('limb', g.mesh, g.metal ? 'metal' : 'cloth'); parts[parts.length - 1].limb = { g, t: g.t }; if (g.cups) { put('suckers', g.cups.mesh); Object.assign(parts[parts.length - 1], { limb: { g, t: g.cups.t }, plain: true }); } } });
-  if (!bare && !(canvas && !full) && !W0('tights').length && legTo > (wear.boots ? 1.2 : .5)) put('legs', K.simplify(K.trim(K.surfaceNets(B.lower, { lo: [-B.lim.hip, .3, -B.lim.k], hi: [B.lim.hip, 4.3, B.lim.f], h: .034, color: () => skin }), (x, y) => min(y - (wear.boots ? max(.45, (wear.boots.top ?? 1.7) - .3) : .45), min(legTo + .35, 4.2) - y)), { tol: .004, sdf: B.lower }), 'skin');
+  if (!bare && !(canvas && !full) && !W0('tights').length && legTo > (wear.boots ? 1.2 : .5)) put('legs', K.simplify(K.trim(K.surfaceNets(B.lower, { lo: [-B.lim.hip, .3, -B.lim.k], hi: [B.lim.hip, 4.3, B.lim.f], h: .034, color: () => skin }), (x, y) => min(y - (wear.boots ? max(.45, (wear.boots.top ?? 1.7) - .3) : .45), min(legTo + .35, 4.2) - y)), { tol: .0055, sdf: B.lower }), 'skin');
   if (!bare && !wear.boots) { // bare feet, with leggings, trousers or bare legs
     const k = .72 * B.full.footSize, foot = makeFoot(), o = [B.an[0], 0, B.an[2] - .235 * k], t = 6 * PI / 180, F = (x, y, z) => { const X = x - o[0], Z = z - o[2]; return uni(B.legF(x, y, z), foot((X * cos(t) - Z * sin(t)) / k / .9, y / k, (X * sin(t) + Z * cos(t)) / k) * k * .9, .04); };
     put('feet', mirrored(K.simplify(K.trim(K.surfaceNets(F, { lo: [o[0] - .24, -.03, o[2] - .1], hi: [o[0] + .3, .66, o[2] + .8], h: .0125, color: () => skin }), (x, y) => .56 - y), { tol: .003, sdf: F })), 'skin'); }

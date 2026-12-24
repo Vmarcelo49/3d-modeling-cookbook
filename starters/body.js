@@ -79,9 +79,18 @@ const RINGS = [
 /* The anime trunk: slim limbs, but a full trunk. With a trunk as thin as the limbs a person looks like a board from the side.
  * Same heights; half width, front, back in body units, [male, female]. The belly lies forward, the small of the back is hollow, chest and seat go back. */
 const FULL = [
-  [3.52, [.48, .5], [.2, .19], [.27, .27], 2.1], [3.72, [.545, .575], [.28, .27], [.34, .34], 2.2], [3.98, [.55, .57], [.33, .33], [.36, .36], 2.2],
-  [4.3, [.52, .505], [.36, .365], [.31, .29], 2.2], [4.68, [.47, .395], [.365, .36], [.25, .19], 2.2], [5.08, [.505, .41], [.385, .345], [.31, .245], 2.3],
+  [3.42, [.16, .17], [.1, .1], [.13, .13], 2], [3.7, [.42, .45], [.235, .235], [.29, .29], 2.1], [3.98, [.555, .595], [.33, .34], [.36, .36], 2.2],
+  [4.3, [.525, .525], [.36, .37], [.31, .295], 2.2], [4.68, [.47, .395], [.365, .36], [.25, .19], 2.2], [5.08, [.505, .41], [.385, .345], [.31, .245], 2.3],
   [5.48, [.565, .455], [.4, .33], [.395, .335], 2.4], [5.78, [.56, .45], [.36, .285], [.41, .355], 2.3], [6.02, [.46, .37], [.26, .2], [.37, .32], 2.1], [6.2, [.31, .25], [.14, .11], [.31, .27], 2], [6.36, [.16, .13], [.04, .03], [.24, .21], 2]];
+/* Anime legs in body units: along the segment, half width, front, back. Hip and thigh are one line that is widest at the top of the thigh;
+ * from the side the thigh swells forward, the calf back, so the leg is a long S and not a post. */
+const LEGS = {
+  hip: [.315, .34], knee: [.315, .33, -.05], ankle: [.31, .325, -.12],
+  thigh: [[[0, .262, .295, .31], [.17, .268, .305, .3], [.42, .238, .285, .262], [.61, .208, .25, .23], [.8, .178, .215, .2], [1, .166, .175, .2], [1.12, .168, .155, .215]],
+    [[0, .28, .295, .31], [.17, .292, .312, .305], [.42, .243, .285, .262], [.61, .203, .245, .226], [.8, .169, .208, .196], [1, .154, .166, .194], [1.12, .157, .146, .208]]],
+  shin: [[[-.12, .172, .198, .2], [0, .166, .175, .2], [.08, .168, .16, .215], [.28, .188, .14, .275], [.45, .172, .11, .258], [.65, .134, .1, .185], [1, .108, .115, .125]],
+    [[-.12, .16, .188, .196], [0, .154, .166, .194], [.08, .157, .148, .208], [.28, .177, .13, .262], [.45, .162, .1, .245], [.65, .124, .09, .172], [1, .098, .108, .116]]],
+};
 const near = (y, c, w) => exp(-(((y - c) / w) ** 2));
 
 /* spec: base, type, sliders. style: a name from STYLE or an object with the same keys.
@@ -93,19 +102,19 @@ function makeBody(spec, style = 'realistic') {
   const fat = s.weight - 1, mu = s.muscle - 1, fatP = max(0, fat), muP = max(0, mu), D = clamp(st.detail + muP * .5);
 
   // ---------- trunk ----------
-  const A0 = !!st.full, kid = !!YOUNG[s.type], j = kid ? 0 : i, n0 = kid ? .9 : 1, fz = A0 ? m(.12, .13) : 0; // how much further forward the front of the full trunk lies
+  const A0 = !!st.full, fatW = A0 && fat > 0 ? fat * 1.45 : fat, kid = !!YOUNG[s.type], j = kid ? 0 : i, n0 = kid ? .9 : 1, fz = A0 ? m(.12, .13) : 0; // how much further forward the front of the full trunk lies
   const rings = (st.full ? FULL.map(([y, w, f, k, n]) => [y, ...[w, f, k].map(l => l.map(() => l[j] * n0 / T)), [0, 0], n]) : RINGS).map(([y, w, f, k, z, n]) => {
     const up = smooth(5.3, 5.9, y) * smooth(6.25, 6.1, y), ch = near(y, 5.45, .5), wa = near(y, 4.66, .42), hi = near(y, 3.82, .48);
     return { t: H(y), n, z: W(z[i]),
-      w: W(w[i]) * (1 + (s.shoulders - 1) * .75 * up + (s.chest - 1) * ch + (s.waist - 1) * wa + (s.hips - 1) * hi + fat * (.2 * ch + .52 * wa + .28 * hi) + mu * (.1 * ch + .07 * up)),
-      f: W(f[i]) * (1 + (s.chest - 1) * ch + (s.waist - 1) * .7 * wa + fat * (.2 * ch + .36 * wa + .14 * hi) + mu * .1 * ch + min(0, s.belly - 1) * .4 * wa),
-      k: W(k[i]) * (1 + (s.chest - 1) * .8 * ch + (s.waist - 1) * .6 * wa + (s.glutes - 1) * .22 * hi + fat * (.22 * ch + .4 * wa + .18 * hi) + mu * .14 * ch) };
+      w: W(w[i]) * (1 + (s.shoulders - 1) * .75 * up + (s.chest - 1) * ch + (s.waist - 1) * wa + (s.hips - 1) * hi + fatW * (.2 * ch + .52 * wa + .28 * hi) + mu * (.1 * ch + .07 * up)),
+      f: W(f[i]) * (1 + (s.chest - 1) * ch + (s.waist - 1) * .7 * wa + fatW * (.2 * ch + .36 * wa + .14 * hi) + mu * .1 * ch + min(0, s.belly - 1) * .4 * wa),
+      k: W(k[i]) * (1 + (s.chest - 1) * .8 * ch + (s.waist - 1) * .6 * wa + (s.glutes - 1) * .22 * hi + fatW * (.22 * ch + .4 * wa + .18 * hi) + mu * .14 * ch) };
   });
   const trunk = loft({ a: [0, 0, 0], b: [0, 1, 0], side: [1, 0, 0], dome: .6, rings });
   const bl = max(0, s.belly - 1) + fatP * .55, g = s.glutes ** .55, gz = (A0 ? -.265 : -.24) - .07 * (s.glutes - 1);
   const core = (px, y, z) => { // rib cage to pelvis, without arms, chest and neck
     const x = abs(px); let d = trunk(x, y, z);
-    if (bl > .02) d = uni(d, ell(x, y, z, 0, H(4.32 - .06 * bl), W(.1 + .1 * bl), W(.42 + .16 * bl), sy * (.46 + .04 * bl), W(.24 + .3 * bl)), W(.22));
+    if (bl > .02) d = uni(d, ell(x, y, z, 0, H(4.32 - .06 * bl), W(.1 + .1 * bl) + fz, W(.42 + .16 * bl), sy * (.46 + .04 * bl), W(.24 + .3 * bl)), W(.22));
     return uni(d, ell(x, y, z, W(.31) * mix(1, s.hips, .7), H(3.72), W(gz), W(m(.31, .33)) * mix(g, 1, .4), sy * .33 * mix(g, 1, .3), W(.27) * g), W(mix(.16, .1, D)));
   };
   const sh = [W(m(.8, .69)) * s.shoulders * (1 + .05 * mu + .04 * fat), H(5.93) + (A0 ? .075 * sy : 0), A0 ? -.05 : W(-.08)], big = (1 + .17 * mu + .08 * fat) * mix(1, s.arms, .6);
@@ -129,23 +138,24 @@ function makeBody(spec, style = 'realistic') {
 
   // ---------- limbs: axis points, then rings measured along each segment ----------
   const A = st.arm * PI / 180, ad = [sin(A), -cos(A), 0], La = st.upperArm * s.armLength, Lf = st.foreArm * s.armLength, el = add(sh, ad, La), wr = add(add(el, ad, Lf), [0, 0, .095 * Lf]), side = [ad[1], -ad[0], 0];
-  const ag = m(1, .82) * s.arms, up = 1 + .34 * fat + .2 * mu, fo = 1 + .18 * fat + .13 * mu; // joints hardly change with fat or muscle
+  const ag = m(1, .82) * s.arms * (A0 ? 1.12 : 1), up = 1 + .34 * fat + .2 * mu, fo = 1 + .18 * fat + .13 * mu; // joints hardly change with fat or muscle
   const R = (list, k) => list.map(([t, w, f, q = f, e = 1]) => ({ t, w: W(w) * k(e), f: W(f) * k(e), k: W(q) * k(e) }));
   const upperArm = loft({ a: sh, b: el, side, rings: R([[-.02, .19, .2, .2, 1], [.16, .222, .22, .22, 1], [.36, .19, .2, .2, 1], [.6, .172, .2, .18, 1], [.85, .15, .15, .15, .4], [1, .142, .135, .15, .2]], e => ag * mix(1, up, e)) });
   const foreArm = loft({ a: el, b: wr, side, rings: R([[-.04, .14, .135, .145, .2], [.2, .175, .165, .15, 1], [.45, .155, .14, .13, .8], [.75, .117, .1, .1, .3], [1.02, .115, .082, .082, .1]], e => ag * mix(1, fo, e)) });
   const armF = (px, y, z) => { const x = abs(px); return uni(upperArm(x, y, z), foreArm(x, y, z), W(.08)); };
-  const hx = mix(1, s.hips, .7), hip = [W(m(.36, .37)) * hx + st.stance + (A0 ? (j ? .045 : .02) : 0), H(3.72), W(-.04)], kn = [W(m(.3, .27)) * mix(1, hx, .5) + st.stance + (A0 ? (j ? .03 : .01) : 0), H(2.08), 0], an = [W(.26) + st.stance + (A0 ? (j ? .02 : .01) : 0), st.ankle, W(-.08)];
-  const tg = s.thighs, tm = 1 + .3 * fat + .1 * mu, cg = s.calves, cm = 1 + .2 * fat + .15 * mu;
-  const thigh = loft({ a: hip, b: kn, side: [-1, 0, 0], rings: R([[0, .35, .33, .36, 1], [.16, .35, .35, .35, 1], [.45, .3, .33, .29, 1], [.75, .235, .25, .23, .6], [.95, .222, .225, .2, .15], [1.05, .21, .215, .19, .1]], e => m(1, .98) * mix(1, tm * tg, e)) });
-  const shin = loft({ a: kn, b: an, side: [-1, 0, 0], rings: R([[-.05, .215, .22, .19, .1], [.08, .2, .2, .2, .4], [.3, .222, .165, .275, 1], [.5, .19, .15, .225, 1], [.8, .125, .12, .13, .3], [1, .12, .125, .13, .1]], e => m(1, .95) * mix(1, cm * cg, e)) });
-  const legF = (px, y, z) => { const x = abs(px); return uni(thigh(x, y, z), shin(x, y, z), W(.1)); };
+  const hx = mix(1, s.hips, .7), leg = l => l[j].map(([t, w, f, q], n) => ({ t, w: w * n0, f: f * n0, k: q * n0 })), hip = A0 ? [LEGS.hip[j] * hx * n0, H(3.72), 0] : [W(m(.36, .37)) * hx + st.stance, H(3.72), W(-.04)], kn = A0 ? [LEGS.knee[j] * mix(1, hx, .5) * n0, H(2.08), LEGS.knee[2]] : [W(m(.3, .27)) * mix(1, hx, .5) + st.stance, H(2.08), 0], an = A0 ? [LEGS.ankle[j] * n0, st.ankle, LEGS.ankle[2]] : [W(.26) + st.stance, st.ankle, W(-.08)];
+  const tg = s.thighs, tm = 1 + .3 * fatW + .1 * mu, cg = s.calves, cm = 1 + .2 * fatW + .15 * mu;
+  const grow = (l, a, b) => leg(l).map((r, n) => { const v = mix(1, b, a[n]); return { t: r.t, w: r.w * v, f: r.f * v, k: r.k * v }; }); // how much each ring follows fat, muscle and its slider
+  const thigh = loft({ a: hip, b: kn, side: [-1, 0, 0], rings: A0 ? grow(LEGS.thigh, [1, 1, 1, .8, .5, .15, .1], tm * tg) : R([[0, .35, .33, .36, 1], [.16, .35, .35, .35, 1], [.45, .3, .33, .29, 1], [.75, .235, .25, .23, .6], [.95, .222, .225, .2, .15], [1.05, .21, .215, .19, .1]], e => m(1, .98) * mix(1, tm * tg, e)) });
+  const shin = loft({ a: kn, b: an, side: [-1, 0, 0], rings: A0 ? grow(LEGS.shin, [.2, .15, .4, 1, 1, .4, .1], cm * cg) : R([[-.05, .215, .22, .19, .1], [.08, .2, .2, .2, .4], [.3, .222, .165, .275, 1], [.5, .19, .15, .225, 1], [.8, .125, .12, .13, .3], [1, .12, .125, .13, .1]], e => m(1, .95) * mix(1, cm * cg, e)) });
+  const legF = (px, y, z) => { const x = abs(px); return A0 ? mix(thigh(x, y, z), shin(x, y, z), smooth(kn[1] + .17, kn[1] - .17, y)) : uni(thigh(x, y, z), shin(x, y, z), W(.1)); };
 
   // ---------- helpers for clothes and rigs ----------
   // position along the arm: 0 shoulder, 1 elbow, 2 wrist
   const hy = norm(vsub(wr, el)), Lw = hypot(...vsub(wr, el)), along = (px, y, z) => { const p = [abs(px), y, z], a = dot(vsub(p, sh), ad) / La; return a < 1 ? a : 1 + dot(vsub(p, el), hy) / Lw; };
   const cy = crotch, apart = (x, y, gap = .014) => y < cy ? gap - abs(x) - .3 * smooth(cy - .14, cy, y) : -9; // legs never touch: otherwise both sides mesh into one piece and tear as soon as the character walks
   const upper = (x, y, z) => uni(torso(x, y, z), armF(x, y, z), W(.12));
-  const lower = (x, y, z, grow = 0) => max(uni(core(x, y, z), legF(x, y, z), W(.08)) - grow, apart(x, y));
+  const lower = (x, y, z, grow = 0) => max(uni(core(x, y, z), legF(x, y, z), A0 ? .2 : W(.08)) - grow, apart(x, y));
   // frame of the hand: hy to the fingers, hz back of the hand (outward), hx thumb side (forward)
   const h0 = norm(cross([0, 0, 1], hy)), hz = h0[0] < 0 ? h0.map(v => -v) : h0, hxv = cross(hy, hz);
   return { shape: s, female: !!i, m, T, W, H, crotch, chin, core, torso, clothed, armF, legF, upper, lower, apart, along, sh, el, wr, hip, kn, an, ad, hy, hz, hx: hxv, neckR, hs: st.hand * m(1, .91) * s.handSize * (st.handScale ?? 1), bust: b > .05 ? { c: bc, r } : null };

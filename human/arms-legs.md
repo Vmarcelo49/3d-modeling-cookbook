@@ -45,6 +45,8 @@ Elbow at the waist, wrist at the crotch, fingertips at mid thigh. Joint centers:
 | .8 | tendon | .125 | .12 | .13 |
 | 1 | ankle | .12 | .125 | .13 |
 
+These are the realistic rings. Anime legs have their own table (`LEGS` in `body.js`, sizes in `anime.md` section 3): fuller thigh and calf, slim knee and ankle.
+
 Average female build: arms about 82% as thick, legs 95-98%, shoulder joint at x = .69, knee at x = .27.
 
 ## 3. Forms that sell it

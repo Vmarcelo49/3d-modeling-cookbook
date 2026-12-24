@@ -30,7 +30,7 @@ A design sheet is a guide, not a tracing target. Prefer references without stron
 |---|---|
 | Chin / shoulder joint | 6.0 / 5.6 |
 | Chest / waist / widest hip | 5.1 / 4.5 / 3.8 |
-| Crotch / knee / ankle | 3.5 / 1.95 / .4 |
+| Crotch / knee / ankle | 3.5 / 2.05 / .4 |
 
 | Half width | Female base | Male base |
 |---|---|---|
@@ -38,22 +38,25 @@ A design sheet is a guide, not a tracing target. Prefer references without stron
 | Shoulder joint x | .48 | .61 |
 | Rib cage | .46 | .56 |
 | Waist | .39 | .47 |
-| Hip | .57 | .55 |
-| Thigh / knee / calf / ankle | .24 / .15 / .145 / .08 | about 6% more |
-| Upper arm / wrist | .12 / .062 | .145 / .075 |
+| Hip, widest at the top of the thigh | .62 | .59 |
+| Thigh / knee / calf / ankle | .29 / .155 / .175 / .10 | .27 / .165 / .19 / .11 |
+| Upper arm / wrist | .135 / .07 | .16 / .085 |
 
 | Depth, side view (front / back of the axis) | Female base | Male base |
 |---|---|---|
 | Chest | .43 / -.33 | .43 / -.39 |
 | Waist | .36 / -.19 | .37 / -.25 |
-| Hip | .33 / -.36 | .33 / -.37 |
+| Hip | .32 / -.38 | .32 / -.40 |
+| Top of the thigh | .30 / -.30 | .30 / -.31 |
+| Calf (axis .1 behind the hip) | .13 / -.26 | .14 / -.275 |
 
 - **The trunk is about as deep as three quarters of its width.** Slim limbs, full trunk: a trunk scaled as thin as the limbs looks like a board from the side.
 - The front runs in one soft line from the chest over a slightly forward belly; the small of the back is hollow, seat and shoulder blades go back.
 - Short neck: shoulder joint .42 below the chin, the chest starts right at the pit of the neck.
+- **Hip and thigh are one curve:** from the waist it swells to the top of the thigh, then tapers to the knee. A pelvis that ends in a straight edge with thin legs below it is the most common fault.
 - Legs are half the height or more. High waist, thin wrists.
 - Suggest only: clavicle, knee, calf curve, shoulder. Leave out muscle borders, veins, sternum. More planes only for the fighting direction.
-- S-curve in side view: chest forward, lower back in, calves back. Straight columns look like dolls.
+- S-curve in side view: chest forward, lower back in, thigh swelling forward, calves back. Straight columns look like dolls.
 - Hands follow `hands.md` with slimmer fingers; poses and clips are in its section 7; feet almost always become shoes, about .75 HU long.
 - **Keep a gap between the legs** and between arm and torso. Touching parts fuse in SDF, remesh or auto weights.
 
