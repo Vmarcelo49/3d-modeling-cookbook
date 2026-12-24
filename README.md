@@ -4,8 +4,6 @@ A skill for AI agents that make 3D assets for games and the web. Guides for the 
 a short description file into a finished `.glb` in real-world size; people and animals come rigged and animated.
 It is written so that small, cheap models get good results too.
 
-![Beach scene: two posed characters, palm, surfboard, sea and clouds](previews/beach-duo.webp)
-
 Every picture on this page was made with the current version of the builders. No downloaded models, no textures painted by hand.
 
 ## Gallery
