@@ -239,7 +239,7 @@ function bodyLines(B, P, put) {
 
 // slivers that culling leaves completely inside another garment
 /* What the pictures hide from a hasty eye: a garment that is partly above and partly below another one, and neighbors of nearly the same color. */
-const NEXT = [['jacket', 'top'], ['jacket', 'skirt'], ['jacket', 'trousers'], ['jacket', 'tights'], ['top', 'skirt'], ['top', 'trousers'], ['top', 'shorts'], ['scarf', 'jacket'], ['scarf', 'top'], ['skirt', 'tights'], ['skirt', 'boots'], ['tights', 'boots'], ['trousers', 'boots'], ['apron', 'skirt'], ['apron', 'top'], ['cape', 'jacket']];
+const NEXT = [['jacket', 'top'], ['jacket', 'skirt'], ['jacket', 'trousers'], ['jacket', 'tights'], ['top', 'skirt'], ['top', 'trousers'], ['top', 'shorts'], ['scarf', 'jacket'], ['scarf', 'top'], ['skirt', 'tights'], ['skirt', 'boots'], ['tights', 'boots'], ['trousers', 'boots'], ['apron', 'skirt'], ['apron', 'top'], ['cape', 'jacket'], ['apron', 'trousers']];
 const LAB = hex => { const [x, y, z] = [[.4124, .3576, .1805], [.2126, .7152, .0722], [.0193, .1192, .9505]].map((r, i) => { const v = rgb(hex).map(c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4).reduce((t, c, k) => t + c * r[k], 0) / [.9505, 1, 1.089][i]; return v > .008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116; }); return [116 * y - 16, 500 * (x - y), 200 * (y - z)]; };
 function layerNotes(parts, wear) {
   const out = [], l = parts.filter(p => p.mesh.cover && !p.mesh.cover.close && p.kind === 'cloth' && !/^(gloves|belt|strap|scarf)/.test(p.name)), size = (m, i) => { const v = [0, 1, 2].map(k => { const a = 3 * m.idx[i + k]; return [m.pos[a], m.pos[a + 1], m.pos[a + 2]]; }); return [hypot(...cross(vsub(v[1], v[0]), vsub(v[2], v[0]))) / 2, [0, 1, 2].map(k => (v[0][k] + v[1][k] + v[2][k]) / 3)]; };
@@ -248,6 +248,7 @@ function layerNotes(parts, wear) {
     if (above > .02 && above < below) out.push({ a: a.name, b: b.name, above, below, at: at.map(v => v / above) }); }
   const text = out.map(o => `MUST FIX layer: "${o.a}" comes through "${o.b}" near height ${o.at[1].toFixed(1)}. Raise "loose" (dress: over) of ${o.b}, lower "loose", "flare" or "over" of ${o.a}, or end one of them earlier.`), color = k => (wear[k] || {}).color;
   for (const [a, b] of NEXT) { const p = color(a), q = color(b); if (!p || !q || p.toLowerCase() === q.toLowerCase()) continue; const d = hypot(...vsub(LAB(p), LAB(q))); if (d < 9.5) text.push(`CONSIDER color: ${a} ${p} and ${b} ${q} are almost equal, so they read as one piece. Make one clearly lighter, or give both exactly the same color if they belong together.`); }
+  const a = wear.apron; if (a && a.color) { const same = ['trousers', 'skirt', 'top', 'jacket'].filter(k => (color(k) || '').toLowerCase() === a.color.toLowerCase()); if (same.length && !(a.edge && hypot(...vsub(LAB(a.edge), LAB(a.color))) > 9.5)) text.push(`CONSIDER color: the apron has the color of ${same.join(' and ')} (${a.color}), so it disappears. Make it clearly lighter or darker, or give it an "edge" in another color.`); }
   return Object.assign(text, { raw: out });
 }
 // how much of an object stays hidden behind clothes, hair or body even from the best side: rays toward twelve cameras around the figure
@@ -319,6 +320,7 @@ function figure(spec, { quality = 1, line = .0075, rig = true } = {}) {
   const grow = (name, { over = .022, low = B.box.lo[1], high = B.box.hi[1], keep = () => 1, kind = 'cloth', follow = 'body', ...c }) => { const k = (x, y, z) => keep(x, y, z, B.onArm(x, y, z)); put(name, cloth(typeof over === 'function' ? (x, y, z) => B.close(x, y, z) - over(x, y, z) : tight(B.close, over), { lo: [B.box.lo[0], low, B.box.lo[2]], hi: [B.box.hi[0], high, B.box.hi[2]], ...c, keep: k }), kind, follow); };
   if (P.extra) P.extra({ B, P, K, put, cloth, panel, band, lathe, dress: grow, print: (field, list, o = {}) => printed((n, m, k) => put(n, m, k, 'body'), o.name || 'print', field, list, o), HEAD: up, headScale: hs });
   const notes = layerNotes(parts.map(p => ({ ...p, mesh: p.whole || p.mesh })), wear);
+  if (P.hair === 'bob' && P.hairLength > .7) notes.push(`CONSIDER hairLength: a bob ends at the neck, so ${P.hairLength} was shortened to .7. For hair on or below the shoulders use hair: 'long' with hairLength 1.1 or more.`);
   for (const t of things) { const h = /^hand/.test(t.bone) ? 0 : hiddenShare(t.mesh, parts.filter(p => p.name !== 'prop')); if (h > .4) notes.push(`MUST FIX hidden: the object ${t.name} on "${t.bone}" is ${Math.round(h * 100)}% hidden by clothes, hair or body even from its best side. Move "at" outward until it only sinks in a little, or make it larger.`); }
   for (const a of P.accessories || []) if (ACCESSORY[a.kind]) for (const [m, kind] of ACCESSORY[a.kind](a, H)) put('accessory', K.place(m, hs, up), kind);
   // contour: darker tone of each part's color; thin on hair, none around the nose

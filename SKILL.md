@@ -35,7 +35,7 @@ a wrong guess would waste the work.
 Building a model in code from basic shapes takes hours and usually ends as tubes and boxes. **Start from a builder** and spend the effort on design, rounds of looking, and the
 special items of the request. The builders are neutral parts lists, not fixed characters.
 
-**Before opening a template, read `core/design.md` (one page) and write its short plan:** who or what it is; the outline in three words; the colors; the one thing people will remember; what no ready part covers. Change every line that would fit any other request too. Then fill in the file from the plan, not from the values that stand in it.
+**Before opening a template, read `core/design.md` (one page) and write its short plan (vague request: draw a starting point first, `scripts/spark.mjs`):** who or what it is; the outline in three words; the colors; the one thing people will remember; what no ready part covers. Change every line that would fit any other request too. Then fill in the file from the plan, not from the values that stand in it.
 
 | Wanted | Start with | Read |
 |---|---|---|
@@ -161,6 +161,7 @@ designs: a style reference is not a request to copy an existing character.
 - `scripts/sdfkit.js`: neutral code helpers (shapes, lofts, meshing, drawing on surfaces,
   simplifying, contours, weights, GLB export).
 - `scripts/preview.mjs`: the contact sheet tool above. Needs Node and Chrome, Edge or Chromium.
+- `scripts/spark.mjs`: draws random starting points when the request leaves the subject open (`core/design.md`).
 - `scripts/fresh.mjs`: compares a data file with the examples, used by the builders.
 - `starters/body.js`: the body for all persons, two bases and 18 sliders. `starters/hands.js`: hand shape, finger bones, poses, clips.
 - `starters/limbs.js`: tentacles, tails, animal legs as tubes with bones. `starters/poses.js`: arm poses as clips, by name or by the point the hand reaches. `starters/moves.js`: walk, run, attack ... for any person; `starters/gaits.js`: walk, gallop, flight for any animal.

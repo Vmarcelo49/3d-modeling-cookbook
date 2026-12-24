@@ -4,16 +4,23 @@ One page, for every subject. The builders take care of form; this is about the c
 The words of the user always win, also when they ask for one of the clichés below.
 
 ## 1. Start from the subject
-A vague request ("make me an anime character") is not a request for the average. Choose one concrete subject yourself and say so: who or what it is, where it comes from, what it does all day, how the player meets it.
-Then take shapes, materials and colors **from that world**: a lighthouse keeper, a street cook and a court duelist have different fabrics, tools, wear and posture before any decoration is added.
-Every visible thing should have an answer to "why does this one have it?".
+A vague request is not a request for the average. Choose one concrete subject yourself and say so. When the request leaves the subject open, begin with a draw, because the first idea is nearly always the same one:
+`node <skill>/scripts/spark.mjs person` (also `creature`, `vehicle`, `weapon`, `building`, `prop`)
+
+Then answer for this subject:
+- Who or what is it, and where does it live?
+- What does it do all day, and what does that do to its shape, materials and wear?
+- How old is it, and what is its temper? For a person, face and posture show it first.
+- How does the player meet it, and what should they feel?
+- Why does this one have each thing that is visible on it?
 
 ## 2. Know the defaults
 Left alone, AI-made models drift to the same place, whatever the subject:
 - a young, slim, smiling heroine with a name like Mira; an apprentice mage or adventurer;
 - navy and cream with a gold or teal trim on every edge;
 - short open jacket, pleated skirt, belt, knee boots; one long glove; a small pouch at the hip;
-- a staff, orb or sword that glows;
+- a staff, orb or sword that glows; one strand of hair in the accent color;
+- the same calm face with narrowed eyes on everyone who works;
 - for other subjects: the red sports car, the brown knight's castle, the orange fox, the blue-glowing blade.
 
 Each can be right for a brief. None should be there because nothing else came to mind.
@@ -24,7 +31,7 @@ Each can be right for a brief. None should be there because nothing else came to
 3. Build from the plan, not from the values that stand in the template.
 
 ## 4. Principles
-- **One bold idea.** Put the effort and the contrast into a single memorable thing: an outline, a material, a color, a huge collar, a missing part. Keep the rest quiet, so it can be seen.
+- **One bold idea.** Put the effort and the contrast into a single memorable thing: an outline, a material, a color, a size, something missing. Keep the rest quiet, so it can be seen.
 - **Outline first.** It should be recognizable as a black shape. Big, medium and small forms in unequal amounts; equal sizes look generic.
 - **Color has a job.** A few colors with unequal areas; the strongest one leads to the idea. Neighbors differ in lightness, not only in hue.
 - **Detail in groups.** A few places with detail, calm areas between them. A trim on every edge is a trim on none.

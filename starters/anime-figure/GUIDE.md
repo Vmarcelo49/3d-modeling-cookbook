@@ -21,6 +21,7 @@ A misspelled option stops the build and prints the valid names. `node build.mjs 
   Hair contrasts with the clothes next to it. Neighboring layers differ clearly in lightness, also a scarf or cape lining against the garment below it.
 - **Edges:** an `edge` finishes a garment. Give it to the pieces that should be seen first.
 - **Symmetry:** optional. Break it only when this person has a reason to; many good designs are symmetrical.
+- **Face:** shape, eyes, brows and mouth follow age and temper, and differ from person to person. Move `face` for each one.
 - **Mood:** cheerful is `round` or `gentle` eyes, `smile` or `open`, light warm colors. Serious is `sharp`, `calm`, `browTilt: .01`. Older or sturdier: `body` type `stocky` or `elder`, `face.taper` 2.5, `face.eyeH` .85.
 - **Body:** never leave it at `average`. Even under a coat, shoulders, hips and leg length change the outline.
 
@@ -42,7 +43,8 @@ Values that still read when the whole figure is seen small. Combine and adjust t
 | old | `age: .9` (drawn lines; .4 middle-aged), gray or white hair, `eyes: 'gentle'`, `face: { eyeH: .75 }` |
 | beard, mustache | `beard: 'long'`, `'full'`, `'short'`, `'goatee'`, `'mustache'`; `beardColor` |
 | grumpy, stern, villain | `mouth: 'frown'`, `eyes: 'sharp'`, `face: { eyeH: .8, brow: 1.8, browTilt: .015 }` |
-| colored strand, two-tone hair | `streak: { color, at: 35, width: 24 }`: whole locks in another color. `at` degrees from the middle of the forehead, + the character's left, 180 the back or ponytail; `mirror: true` both sides; a list for several. `hairTip` colors the ends |
+| colored strand, two-tone hair | `streak: { color, at, width }`: whole locks in another color. `at` is required, in degrees around the head: 0 middle of the forehead, + the character's left, - the right, 90 above the ear, 180 the back or ponytail; `width` in degrees, from one lock to half the head; `mirror: true` both sides; a list for several. `hairTip` colors the ends |
+| hair length | `hairLength`: `bob` .5 to .7 (stops there), `long` 1.1 to 2.2, `tied` .8 to 1.8 |
 | hair combed back, bald | `bangs: 'none'`; `hair: 'none'` |
 | hair behind the ear | `tuck: 'L'`, `'R'` or `'both'` with `long` or `bob`: shows the ear, frees the profile, good place for a clip or earring |
 | small or strong chin | `face: { chin: .4 }` soft and set back; `1.6` strong, with `taper: 2.5` for a sturdy man |
@@ -154,7 +156,7 @@ Build them from simple shapes: `{ on, at, turn, scale, upright, parts: [ { shape
 Colors that glow: `glow: true` (exported as emissive; the engine's bloom does the rest). `flat: true` is unlit without glow. `mirror: true` doubles an object on head or trunk.
 Sizes to keep in mind: head surface x ±.37, front z +.35, back -.42, top +.5, hair adds about .1. Chest front z about +.4, back -.36 (women) to -.4 (men), side .47 to .57; waist front +.36, back -.2; hips side .6. Each piece must sink about .02 into its neighbor. Body sliders move these surfaces, so look at the side view.
 
-**Where things sit** (`at`, `turn` for `on`): hat `head` [0, .36, -.065], inner radius .48. Ears, horns `head` [±.27, .47, 0], leaning out 16-28 degrees. Lens frames `head` [±.181, -.15, .375], turned ±12. Backpack `chest` [0, -.12, -.5] for a depth of .3. Quiver `chest` [-.08, -.02, -.46], `turn: [0, 0, -28]`. Side bag `hips` [.66, -.12, -.02], `turn: [0, 80, 0]`. Shield `forearm.L` [.46, -.31, .04], `turn: [0, 0, -54]`, with a peg behind it that reaches the arm: `cylinder` [.12, .22] at [0, -.1, 0]. Tail `hips` from [0, -.02, -.28].
+**Where things sit** (`at`, `turn` for `on`): hat `head` [0, .36, -.065], inner radius .48. Ears, horns `head` [±.27, .47, 0], leaning out 16-28 degrees. Lens frames `head` [±.181, -.15, .375], turned ±12. Band around the hair (headband, goggles, crown, blindfold pushed up): one entry on `head` at [0, .2, -.04], `turn: [-14, 0, 0]`, with a `lathe` as the band, inner radius .52 (`tied` hair: .47 and z .01), `points: [[r, -.045], [r + .025, -.045], [r + .025, .045], [r, .045]]`; what sits on it goes into the same `parts`, in front at z = r + .02 (a round lens: `cylinder`, `turn: [90, ±16, 0]`, x ±.16). Backpack `chest` [0, -.12, -.5] for a depth of .3. Quiver `chest` [-.08, -.02, -.46], `turn: [0, 0, -28]`. Side bag `hips` [.66, -.12, -.02], `turn: [0, 80, 0]`. Shield `forearm.L` [.46, -.31, .04], `turn: [0, 0, -54]`, with a peg behind it that reaches the arm: `cylinder` [.12, .22] at [0, -.1, 0]. Tail `hips` from [0, -.02, -.28].
 Four worked examples in `items.js`, one for each way an object meets the body: `longbow` (grip in the fist), `lantern` (groups and glow), `straw-hat`, `glasses`. Use them as `{ item: 'lantern', colors: ['#..'] }` or copy the nearest into `parts` and change it.
 
 **Long handles** are gripped near the middle: center of the shaft at y 0 to .6. With the shaft only above the fist, a staff or trident stands far above the head.
