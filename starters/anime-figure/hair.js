@@ -106,27 +106,27 @@ const STYLES = {
 const FACIAL = { // beard: [length below the chin, width of the row, locks reach up the cheeks, mustache]
   mustache: [0, 0, 0, 1], goatee: [.22, .3, 0, 1], short: [.13, 1, 1, 1], full: [.42, 1, 1, 1], long: [1.05, 1, 1, 1],
 };
-function beardLocks(kind, field) {
+function beardLocks(kind, field, mouth) {
   if (!FACIAL[kind]) throw new Error('beard: ' + Object.keys(FACIAL).join(' | '));
   const [L, wide, up, mus] = FACIAL[kind], out = [], on = (x, y) => { const p = K.project(field, [x, y, 1.5], [0, 0, -1]); return p ? p[2] : .2; };
   if (L) for (let layer = 0; layer < 2; layer++) { const n = layer ? 7 : 8; for (let i = 0; i < n; i++) { // rows from ear to ear; tips gather toward the middle
-    const s = (i / (n - 1) * 2 - 1) * (layer ? .8 : 1) * (wide < 1 ? wide : 1), a = abs(s), x = s * .325, y = up ? mix(-.405, -.2, a ** 2.2) : -.4, z = a > .8 ? .13 - .1 * (a - .8) : on(x, y), len = L * (1 - .55 * a ** 1.5) * (layer ? 1 : .8) * mix(.85, 1.1, hash(i, layer, 6)) + .1;
-    out.push({ p: [[x, y + .03, z - .02], [x * 1.02, y - .1, z + .035], [x * mix(1, .75, L), y - .1 - len * .5, z + .06 - .03 * L], [x * mix(.9, .3, min(1, L)) + .03 * (hash(i, 3) - .5), y - .1 - len, z + .05 - .08 * L]], w: wide < 1 ? .06 : .085, th: .045, over: layer * .03, belly: .4, root: .55 }); } }
-  if (mus) for (const s of [1, -1]) out.push({ p: [[.0, -.232, on(0, -.24) + .0], [.05 * s, -.245, on(.05, -.25) + .03], [.12 * s, -.3, on(.12, -.3) + .03], [.175 * s, L > .3 ? -.47 : -.34, on(.17, -.34) + .03]], w: .038, th: .03, belly: .35, root: .6 });
+    const s = (i / (n - 1) * 2 - 1) * (layer ? .8 : 1) * (wide < 1 ? wide : 1), a = abs(s), x = s * .3, y = up ? mix(-.425, -.25, a ** 2.2) : -.42, z = a > .8 ? .13 - .1 * (a - .8) : on(x, y), len = L * (1 - .55 * a ** 1.5) * (layer ? 1 : .8) * mix(.85, 1.1, hash(i, layer, 6)) + .1;
+    out.push({ p: [[x, y + .035, z - .02], [x * 1.0, y - .08, z + .03], [x * mix(1, .75, L), y - .1 - len * .5, z + .06 - .03 * L], [x * mix(.9, .3, min(1, L)) + .03 * (hash(i, 3) - .5), y - .1 - len, z + .05 - .08 * L]], w: wide < 1 ? .06 : .085, th: .045, over: layer * .02 - .012 * smooth(.5, 1, a), belly: .5, root: .12 }); } }
+  if (mus) for (const s of [1, -1]) out.push({ p: [[.0, mouth + .052, on(0, mouth + .052) + .03], [.05 * s, mouth + .044, on(.05, mouth + .044) + .035], [.11 * s, mouth + .005, on(.11, mouth) + .03], [.15 * s, L > .3 ? mouth - .14 : mouth - .035, on(.14, mouth - .03) + .03]], w: .034, th: .03, belly: .35, root: .6 });
   return out;
 }
 
 function makeHair(P, H, body, q = 1) { // body: distance field of the clothed body in head space, so long hair rests on it
   if (P.tuck && !/^(L|R|both)$/.test(P.tuck)) throw new Error('tuck: L | R | both (hair behind the ear)');
-  const fit = (p, l) => { const e = .004, f = H.base; for (let k = 0; k < 8; k++) { const d = f(...p), g = norm([f(p[0] + e, p[1], p[2]) - d, f(p[0], p[1] + e, p[2]) - d, f(p[0], p[1], p[2] + e) - d]); p = add(p, g, l - d); } return p; };
+  const fit = (p, l) => { const e = .004, f = H.away; for (let k = 0; k < 8; k++) { const d = f(...p), g = norm([f(p[0] + e, p[1], p[2]) - d, f(p[0], p[1] + e, p[2]) - d, f(p[0], p[1], p[2] + e) - d]); p = add(p, g, l - d); } return p; };
   const shines = [], hi = P.shineY ?? .3, own = STYLES[P.hair] && STYLES[P.hair](P), back = own || (BACKS[P.hair] && BACKS[P.hair](P, fit));
   if (!back) throw new Error(`hair "${P.hair}": use ${[...Object.keys(STYLES), ...Object.keys(BACKS)].join(', ')} or none`);
   const bangs = P.bangs ? { center: 'long', side: 'short' }[P.bangs] : own ? P.hair : 'long'; if (!bangs && P.bangs !== 'none') throw new Error('bangs: center | side | none');
   const loose = [1, -1].map(s => ({ p: [[.03 * s, .5, 0], [.34 * s, .28, .13], [.405 * s, .02, .115], [.39 * s, -.3 + .05 * s, .15]], w: .055 })); // thin strands in front of the ears
   const st = { front: bangs ? (own && bangs === P.hair ? own.front : STYLES[bangs](P).front) : [], side: P.bangs === 'none' ? [] : back.side || loose, back: [...back.back, ...(P.bangs === 'none' && P.hair !== 'tied' ? [0, .22, -.22, .45, -.45, .68, -.68, .9, -.9].map((f, i) => { const x = sin(f), c = cos(f), y = hairline(f) + .004; return { p: [fit([x * .42, y, -.05 + c * .42], -.006), fit([x * .4, y + .13, -.05 + c * .3], .035), fit([x * .36, .5 - .1 * x * x, -.05], .05), fit([x * .4, .3, -.34], .05)], w: .11, th: .036, over: .014 * (Math.ceil(i / 2) % 2), back: true, belly: .5, root: .3, tuck: true, plain: true }; }) : []), ...(P.locks || [])], balls: back.balls || [], rings: back.rings || [] };
-  const base = rgb(P.hairColor), tip = rgb(P.hairTip || P.hairColor), field = (x, y, z) => min(H.base(x, y, z), body ? body(x, y, z) : 1e9), out = p => norm([p[0], (p[1] - .05) * smooth(-.35, .2, p[1]), p[2] + .04]);
+  const base = rgb(P.hairColor), tip = rgb(P.hairTip || P.hairColor), field = (x, y, z) => min(H.away(x, y, z), body ? body(x, y, z) : 1e9), out = p => norm([p[0], (p[1] - .05) * smooth(-.35, .2, p[1]), p[2] + .04]);
   const locks = [...st.back, ...st.side, ...st.front].map((l, i) => {
-    const over = l.over || 0, long = l.p.length > 5, N = max(9, Math.round((long ? 26 : 14) * min(1, q))), pts = drape(l.tuck ? H.base : field, l.p, t => l.tuck ? mix(-.03, (l.lie ?? .045) + over, smooth(0, .45, t)) - (.02 + over) * smooth(.65, 1, t) : .05 + over * (l.back ? smooth(0, .3, t) : 1), N), tone = 1 + .07 * (hash(i, 7) - .5);
+    const over = l.over || 0, long = l.p.length > 5, N = max(9, Math.round((long ? 26 : 14) * min(1, q))), pts = drape(l.tuck ? H.away : field, l.p, t => l.tuck ? mix(-.03, (l.lie ?? .045) + over, smooth(0, .45, t)) - (.02 + over) * smooth(.65, 1, t) : .05 + over * (l.back ? smooth(0, .3, t) : 1), N), tone = 1 + .07 * (hash(i, 7) - .5);
     const W = l.w, TH = l.th || .034, f = lockShape(l.root, l.belly);
     if (P.shine !== false && W > .06) { // shine: a lens on the crest of each lock, all at about the same height, so together they form a broken ring
       const c = K.curve(pts), h0 = hi + .05 * (hash(i, 3) - .5); let t0 = -1; for (let t = .06; t < .8; t += .01) if (c(t)[1] > h0 && c(t + .01)[1] <= h0) t0 = t;
@@ -139,7 +139,7 @@ function makeHair(P, H, body, q = 1) { // body: distance field of the clothed bo
   });
   // cap: closes every gap between locks; its edge stays hidden below them
   const up = P.hair === 'tied' ? .05 : 0, line = (x, z) => up * smooth(-.3, 0, z) * smooth(.25, .1, z) + (z > .1 ? hairline(Math.atan2(x, z + .05)) : mix(.0, P.hair === 'short' ? -.2 : P.hair === 'tied' ? -.29 : -.34, smooth(.1, -.25, z))), dark = base.map((v, i) => v * (P.hair === 'tied' || P.bangs === 'none' ? [.9, .87, .9] : base[0] + base[1] + base[2] > 2.1 ? [.84, .82, .87] : [.72, .68, .76])[i]), cf = (x, y, z) => H.base(x, y, z) - .022;
-  let cap = K.surfaceNets(cf, { lo: [-.44, -.42, -.48], hi: [.44, .56, .42], h: .03 / q, color: () => dark }); const ear = (x, y, z) => P.hair === 'tied' || isTucked(P, x) ? (hypot((y + .09) / .135, (z + .025) / .085) - 1) * .1 : 1; cap = K.trim(cap, (x, y, z) => min(y - line(x, z), ear(x, y, z))); // tied hair leaves the ears free
+  let cap = K.surfaceNets(cf, { lo: [-.46, -.42, -.54], hi: [.46, .58, .51], h: .03 / q, color: () => dark }); const ear = (x, y, z) => P.hair === 'tied' || isTucked(P, x) ? (hypot((y - H.EAR.y) / .135, (z - H.EAR.z - .01) / .085) - 1) * .1 : 1; cap = K.trim(cap, (x, y, z) => min(y - line(x, z), ear(x, y, z))); // tied hair leaves the ears free
   cap = K.simplify(cap, { tol: .003, sdf: cf });
   const knots = st.balls.map(([o, r, d]) => { const f = (x, y, z) => { const p = K.vsub([x, y, z], o), a = K.dot(p, d), t = Math.atan2(K.dot(p, norm(K.cross([.2, .9, .3], d))), K.dot(p, norm(K.cross(d, norm(K.cross([.2, .9, .3], d)))))); return hypot(...p) - r + .016 * abs(sin(t * 2 + a / r * 2.4)); }; return K.simplify(K.surfaceNets(f, { lo: o.map(v => v - r - .05), hi: o.map(v => v + r + .05), h: .022, color: () => base }), { tol: .003, sdf: f }); });
   let m = K.merge([cap, ...locks.filter(l => !l.tail), ...knots]);
@@ -156,8 +156,13 @@ function makeHair(P, H, body, q = 1) { // body: distance field of the clothed bo
 }
 // beard and mustache, separate from the hair so a bald head can have one
 function makeBeard(P, H, body) {
-  const base = rgb(P.beardColor || P.hairColor), field = (x, y, z) => min(H.base(x, y, z), body ? body(x, y, z) : 1e9), out = p => norm([p[0], .1 * p[1], p[2] - .02]);
-  const m = K.merge(beardLocks(P.beard, H.base).map((l, i) => tube(drape(field, l.p, t => t < .1 ? .0 : .03 + l.over * 1 || .03, 14), { w: l.w, th: l.th, out, section: RIDGE, N: 14, shape: lockShape(l.root, l.belly), color: base.map(v => clamp(v * (1 + .08 * (hash(i, 7) - .5)))) })));
+  const base = rgb(P.beardColor || P.hairColor), field = (x, y, z) => min(H.away(x, y, z), body ? body(x, y, z) : 1e9), out = p => norm([p[0], .1 * p[1], p[2] - .02]);
+  const [L, wide] = FACIAL[P.beard], my = H.F.mouthY, near = [];
+  if (L) { // a thin layer on the jaw closes every gap between the locks, like the cap below the hair
+    const f = (x, y, z) => H.away(x, y, z) - .016, edge = (x, y, z) => { const a = abs(x); return min((wide < 1 ? my - .05 : mix(my - .045, -.215, smooth(.07, .25, a))) - y, z - .005 - .4 * max(0, -.215 - y), wide < 1 ? .1 - a : 1); };
+    near.push(K.simplify(K.trim(K.surfaceNets(f, { lo: [-.4, -.58, -.1], hi: [.4, -.15, .45], h: .02, color: () => base.map(v => v * .8) }), edge), { tol: .002, sdf: f }));
+  }
+  const m = K.merge([...near, ...beardLocks(P.beard, H.base, my).map((l, i) => tube(drape(field, l.p, t => t < .1 ? .0 : .03 + l.over * 1 || .03, 14), { w: l.w, th: l.th, out, section: RIDGE, N: 14, shape: lockShape(l.root, l.belly), color: base.map(v => clamp(v * (1 + .08 * (hash(i, 7) - .5)))) }))]);
   return K.bendNormals(m, (x, y, z) => [[x, .1, z + .1], .4]);
 }
 module.exports = { makeBeard, FACIAL, makeHair, STYLES, BACKS, drape, lockShape, RIDGE };

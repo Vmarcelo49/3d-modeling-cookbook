@@ -316,7 +316,7 @@ function prop(a, B, hs, up) { // attach to a bone: returns [[mesh, kind], ...], 
 
 // ---------- readable errors: option names are taken from the code itself, so this list cannot go stale ----------
 const used = (f, v) => [...new Set([...String(f).matchAll(new RegExp('\\b' + v + '\\.(\\w+)', 'g'))].map(m => m[1]))].sort();
-const TOP = ['body', 'hands', 'meters', 'arm', 'head', 'hold', 'skin', 'hair', 'bangs', 'tie', 'tail', 'bun', 'tieColor', 'hairLength', 'hairColor', 'hairTip', 'hairClear', 'locks', 'tuck', 'beard', 'beardColor', 'age', 'shine', 'shineY', 'shineAmount', 'iris', 'eyes', 'mouth', 'lash', 'lashes', 'blush', 'ears', 'face', 'wear', 'legs', 'hipColor', 'limbs', 'poses', 'moves', 'swing', 'bodyLines', 'show', 'accessories', 'add', 'extra', 'name'];
+const TOP = ['body', 'hands', 'meters', 'arm', 'head', 'hold', 'skin', 'hair', 'bangs', 'tie', 'tail', 'bun', 'tieColor', 'hairLength', 'hairColor', 'hairTip', 'hairClear', 'locks', 'tuck', 'beard', 'beardColor', 'age', 'shine', 'shineY', 'shineAmount', 'iris', 'eyes', 'mouth', 'lash', 'lashes', 'liner', 'blush', 'ears', 'face', 'wear', 'legs', 'hipColor', 'limbs', 'poses', 'moves', 'swing', 'bodyLines', 'show', 'accessories', 'add', 'extra', 'name'];
 const FACE = ['cheek', 'nose', 'eyeX', 'eyeY', 'eyeW', 'eyeH', 'tilt', 'browY', 'browTilt', 'brow', 'mouthY', 'mouthW', 'chin', 'taper', 'point', 'lashUp'];
 function checkSpec(P) {
   const no = (list, allowed, what) => { for (const k of list) if (!allowed.includes(k)) throw new Error(`${what}: "${k}" does not exist. Available: ${allowed.join(', ')}`); };

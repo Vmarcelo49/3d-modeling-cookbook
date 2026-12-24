@@ -12,7 +12,7 @@ module.exports = {
     sarong: { color: sea, lining: '#127a78', edge: cream, bands: [[.8, .86, coral], [.72, .745, cream]] },
   },
   add: [
-    { on: 'head', at: [.44, .15, .07], scale: 1.2, turn: [0, 62, -12], parts: [ // hibiscus: five petals around a heart
+    { on: 'head', at: [.485, .15, .08], scale: 1.2, turn: [0, 62, -12], parts: [ // hibiscus: five petals around a heart
       ...[0, 1, 2, 3, 4].map(i => ({ shape: 'ball', size: [.15, .2, .045], at: [sin(i * 1.2566) * .095, cos(i * 1.2566) * .095, .012 * (i % 2)], turn: [0, 0, -i * 72], color: i % 2 ? '#ffd45a' : '#ffc93a' })),
       { shape: 'ball', size: [.075, .075, .06], at: [0, 0, .03], color: coral }] },
     { on: 'forearm.R', at: [-.5, -.72, .09], turn: [0, 0, -37], parts: [{ shape: 'ring', size: [.235, .035], color: '#ffd45a', metal: true }, { shape: 'ring', size: [.235, .03], at: [0, .055, 0], color: sea }] },

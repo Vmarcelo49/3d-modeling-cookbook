@@ -15,7 +15,7 @@ module.exports = {
   // a group inside an object, and a part that glows
   lantern: { on: 'hand.R', colors: ['#4a4038', '#ffd98a'], make: (metal, light) => [{ parts: lantern(metal, light), turn: [90, 0, 0], at: [0, .02, .02] }] },
   // a hat that sits on the hair
-  'straw-hat': { on: 'head', colors: ['#dcb86a', '#a8443a'], make: (straw, band) => [lathe([[.98, -.06], [.99, -.035], [.7, .03], [.48, .07], [.45, .26], [.32, .36], [0, .39]], [0, .36, -.03], straw, { turn: [-4, 0, 0] }), lathe([[.48, .06], [.495, .08], [.475, .18], [.45, .19]], [0, .36, -.03], band, { turn: [-4, 0, 0] })] },
+  'straw-hat': { on: 'head', colors: ['#dcb86a', '#a8443a'], make: (straw, band) => [lathe([[.98, -.06], [.99, -.035], [.7, .03], [.48, .07], [.45, .26], [.32, .36], [0, .39]], [0, .36, -.065], straw, { turn: [-4, 0, 0] }), lathe([[.48, .06], [.495, .08], [.475, .18], [.45, .19]], [0, .36, -.065], band, { turn: [-4, 0, 0] })] },
   // something that follows the face
-  glasses: { on: 'head', colors: ['#3a2c2c'], make: c => [...[1, -1].flatMap(s => [ring(.25, .018, [s * .165, -.1, .405], c, { turn: [90, s * 12, 0] }), cyl(.018, .42, [s * .335, -.08, .19], c, { turn: [90, s * -12, 0] })]), cyl(.018, .1, [0, -.09, .42], c, { turn: [0, 0, 90] })] },
+  glasses: { on: 'head', colors: ['#3a2c2c'], make: c => [...[1, -1].flatMap(s => [ring(.25, .018, [s * .181, -.15, .375], c, { turn: [90, s * 12, 0] }), cyl(.018, .42, [s * .345, -.13, .155], c, { turn: [90, s * -12, 0] })]), cyl(.018, .1, [0, -.14, .385], c, { turn: [0, 0, 90] })] },
 };

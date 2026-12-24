@@ -8,7 +8,7 @@ const K = require('../../scripts/sdfkit.js'), { clamp, mix, smooth, curve, sheet
 const M = (corner, up, low) => { const f = l => [corner, ...l, ...l.slice(0, -1).reverse().map(([x, y]) => [-x, y]), [-corner[0], corner[1]]]; return { top: f(up), low: f(low) }; };
 const shut = (corner, l) => M(corner, l, l);
 const REST = { // the mouth the face is built with
-  calm: shut([-.052, .004], [[-.02, -.002], [0, .0015]]), smile: shut([-.062, .012], [[-.03, -.001], [0, -.003]]), frown: shut([-.056, -.012], [[-.028, .001], [0, .004]]),
+  calm: shut([-.047, .0005], [[-.02, -.0005], [0, .001]]), smile: shut([-.062, .012], [[-.03, -.001], [0, -.003]]), frown: shut([-.056, -.012], [[-.028, .001], [0, .004]]),
   smirk: { top: [[-.05, -.001], [-.02, -.003], [0, -.002], [.04, .004], [.064, .016]] }, open: M([-.06, .014], [[-.02, .008], [0, .008]], [[-.036, -.026], [0, -.038]]) };
 REST.smirk.low = REST.smirk.top;
 const MOUTH = {
@@ -22,8 +22,8 @@ const lid = k => (t, u, l) => mix(u, l, k), rise = k => (t, u, l) => mix(l, u, k
 const FEEL = {
   blink: { up: lid(.86), low: rise(.14), brow: [-.004, -.002] }, blinkLeft: { up: lid(.86), low: rise(.14), side: 1 }, blinkRight: { up: lid(.86), low: rise(.14), side: -1 },
   happy: { up: arc, low: arc, brow: [.01, .014], mouth: 'happy', teeth: 1, tongue: 1, jaw: .35 },
-  angry: { up: (t, u, l, h) => max(u - (.034 * (1 - t) + .004) * h * sin(PI * clamp(t * .8 + .2)), mix(l, u, .3)), low: rise(.1), brow: [-.034, .01], in: .01, mouth: 'angry' },
-  sad: { up: (t, u, l, h) => max(u - .03 * t * h * sin(PI * clamp(t * .8)), mix(l, u, .35)), low: rise(.06), brow: [.03, -.016], mouth: 'sad' },
+  angry: { up: (t, u, l, h) => max(u - (.034 * (1 - t) + .004) * h * sin(PI * clamp(t * .8 + .2)), mix(l, u, .3)), low: rise(.1), brow: [-.05, .026], in: .01, mouth: 'angry' },
+  sad: { up: (t, u, l, h) => max(u - .03 * t * h * sin(PI * clamp(t * .8)), mix(l, u, .35)), low: rise(.06), brow: [.034, -.012], mouth: 'sad' },
   relaxed: { up: lid(.42), low: rise(.1), brow: [.006, -.004], mouth: 'relaxed' },
   surprised: { up: (t, u, l, h) => u + .015 * h * sin(PI * t) ** .7, low: (t, u, l, h) => l - .008 * h * sin(PI * t) ** .7, brow: [.034, .032], iris: .84, mouth: 'surprised', jaw: .45 },
   aa: { mouth: 'aa', jaw: 1, teeth: 1, tongue: 1 }, ih: { mouth: 'ih', jaw: .25, teeth: 1 }, ou: { mouth: 'ou', jaw: .2 }, ee: { mouth: 'ee', jaw: .15, teeth: 1 }, oh: { mouth: 'oh', jaw: .7, tongue: 1 },
@@ -40,7 +40,7 @@ function relief(sdf) {
 function edge(pts) { const c = curve(pts.map(p => [...p, 0])), n = 60, l = Array.from({ length: n + 1 }, (_, i) => c(i / n)); return x => { if (x <= l[0][0]) return l[0][1]; for (let i = 1; i <= n; i++) if (x <= l[i][0]) return mix(l[i - 1][1], l[i][1], (x - l[i - 1][0]) / (l[i][0] - l[i - 1][0] || 1)); return l[n][1]; }; }
 
 /* face: skin mesh, rim: mesh, pieces: [{ mesh, kind, s }] drawn on the eyes. Adds the lids and the mouth, returns everything with shape keys */
-function moving(H, { face, rim, pieces, mouth = 'calm', skin, warm, near, bend, line }) {
+function moving(H, { face, rim, pieces, mouth = 'calm', skin, tint = c => c, warm, near, bend, line }) {
   const { F, eye } = H, zs = relief(H.sdf), zb = relief(H.base), up = edge(eye.up), low = edge(eye.low), x0 = eye.up[0][0], x1 = eye.up[eye.up.length - 1][0], T = x => clamp((x - x0) / (x1 - x0)), hh = F.eyeH, my = F.mouthY, mw = F.mouthW;
   const shift = (f, which, x) => { const e = f[which]; if (!e) return 0; const u = up(x), l = low(x); return e(T(x), u, l, hh, eye.up[0][1], eye.up[eye.up.length - 1][1]) - (which === 'up' ? u : l); }, sides = f => f.side ? [f.side] : [1, -1];
   const jaw = (f, y, z) => f.jaw ? f.jaw * smooth(my + .015, my - .06, y) * smooth(-.05, .15, z) : 0, DROP = [-.032, -.012];
@@ -53,18 +53,21 @@ function moving(H, { face, rim, pieces, mouth = 'calm', skin, warm, near, bend, 
     const j = jaw(f, y, z); if (j) { dy += DROP[0] * j; dz += DROP[1] * j; } return dy || dz ? [dx, dy, dz] : null; };
   const skinned = m => keyed(m, flesh), wallOf = m => keyed(m, (f, x, y, z) => { const s = x > 0 ? 1 : -1; if (!sides(f).includes(s)) return null; const X = abs(x) - F.eyeX, Y = y - F.eyeY, hi = abs(Y - up(X)) < abs(Y - low(X)), d = hi ? max(0, shift(f, 'up', X)) : min(0, shift(f, 'low', X)); return d ? [0, d, zs(x, y + d) - zs(x, y)] : null; });
 
-  const drawn = pieces.map(({ mesh, kind, s }) => keyed(mesh, (f, x, y, z) => { if (!sides(f).includes(s)) return null; const X = s * x - F.eyeX, Y = y - F.eyeY; let nx = x, ny = y;
+  const drawn = pieces.map(({ mesh, kind, s, at }) => keyed(mesh, (f, x, y, z) => { if (!sides(f).includes(s)) return null; const X = s * x - F.eyeX, Y = y - F.eyeY; let nx = x, ny = y;
     if (kind === 'iris') { if (!f.look && !f.iris) return null; const k = f.iris || 1, c = .004; nx = s * (F.eyeX + c + (X - c) * k) + (f.look ? f.look[0] : 0); ny = F.eyeY - .002 + (Y + .002) * k + (f.look ? f.look[1] * hh : 0); return [nx - x, ny - y, zb(nx, ny) + near(s * nx - F.eyeX) - zb(x, y) - near(X)]; }
     if (kind === 'shade') { ny += shift(f, 'up', X); return ny === y ? null : [0, ny - y, zb(x, ny) - zb(x, y)]; }
+    if (kind === 'flick') { ny += shift(f, 'up', at); return ny === y ? null : [0, ny - y, front(x, ny) - zs(x, y)]; } // points of the lash keep their shape
     if (kind === 'lash' || kind === 'crease') { const d = shift(f, 'up', X); ny += kind === 'lash' || d > 0 ? d : d * .3; return ny === y ? null : [0, ny - y, front(x, ny) - zs(x, y)]; }
     if (kind === 'lower') { ny += shift(f, 'low', X); return ny === y ? null : [0, ny - y, front(x, ny) - zs(x, y)]; }
-    if (kind === 'brow') { if (!f.brow) return null; const t = clamp((X + .078) / .186); ny += mix(f.brow[0], f.brow[1], t); nx -= s * (f.in || 0) * (1 - t); return [nx - x, ny - y, zs(nx, ny) - zs(x, y)]; }
+    if (kind === 'brow') { if (!f.brow) return null; const t = clamp((X + .088) / .202); ny += mix(f.brow[0], f.brow[1], t); nx -= s * (f.in || 0) * (1 - t); return [nx - x, ny - y, zs(nx, ny) - zs(x, y)]; }
     return null; }));
 
   // lids: folded away at the edge of the eye, drawn over it by the key
   const lids = []; for (const s of [1, -1]) for (const which of ['up', 'low']) { const E = which === 'up' ? up : low, nu = 28, nv = 5, X = u => mix(x0, x1, u), at = (u, v) => { const x = s * (F.eyeX + X(s > 0 === (which === 'low') ? u : 1 - u)); return x; };
     const m = sheet((u, v) => { const x = at(u, v), y = F.eyeY + E(s * x - F.eyeX); return [x, y, zs(x, y) - .0015]; }, nu, nv, skin), n = nu + 1;
-    m.nor = bend(m.pos); lids.push(keyed(m, (f, x, y, z, i) => { if (!sides(f).includes(s)) return null; const v = Math.floor(i / n) / nv, d = shift(f, which, s * x - F.eyeX); if (!d) return null; const opens = which === 'up' ? d > 0 : d < 0, ny = y + (opens ? d : d * v); return [0, ny - y, (opens ? zs(x, ny) : mix(zs(x, y), front(x, ny), smooth(0, .3, v))) - z]; })); }
+    const shut = m.pos.slice(); for (let i = 0; i < shut.length; i += 3) { shut[i + 1] += shift(FEEL[which === 'up' ? 'blink' : 'happy'], which, s * shut[i] - F.eyeX) * Math.floor(i / 3 / n) / nv; shut[i + 2] = front(shut[i], shut[i + 1]); } // color and light as on the closed eye
+    m.col = shut.flatMap((_, i) => i % 3 ? [] : tint(skin, shut[i], shut[i + 1], shut[i + 2])); m.nor = bend(shut); lids.push(keyed(m, (f, x, y, z, i) => { if (!sides(f).includes(s)) return null; const v = Math.floor(i / n) / nv, d = shift(f, which, s * x - F.eyeX); if (!d) return null; const opens = which === 'up' ? d > 0 : d < 0, over = opens || v ? 0 : (which === 'up' ? 1 : -1) * (.004 + .012 * abs(2 * T(s * x - F.eyeX) - 1) ** 4), // the fixed edge laps onto the skin, more in the steep corners: no gap to the white
+        ny = y + (opens ? d : d * v) + over; return [0, ny - y, (opens ? zs(x, ny) : v ? mix(zs(x, y), front(x, ny), smooth(0, .3, v)) : zs(x, ny) + .001) - z]; })); }
 
   // mouth
   const curves = m => ({ top: curve(m.top.map(p => [p[0] * mw, p[1], 0])), low: curve(m.low.map(p => [p[0] * mw, p[1], 0])) }), R0 = curves(REST[mouth]), to = Object.fromEntries(Object.entries(MOUTH).map(([k, v]) => [k, curves(v)])), open0 = mouth === 'open' ? { teeth: 1, tongue: 1 } : {};

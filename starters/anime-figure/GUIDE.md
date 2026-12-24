@@ -132,9 +132,9 @@ All need `color`, none is required. Lengths `hem`, `top`, `y`, `to` are heights 
 Above a skirt or a jacket raise `over` of belt, apron, strap until nothing shows through (typical .1 above a skirt, .12 above a jacket).
 `pockets: [[-.45, .3], [.45, .3]]` means: 45% toward each side, starting 30% down from the waist.
 
-Character options besides the template: `shineAmount` (0-1 strength of the hair highlight, .15 for dark hair), `shine: false`, `blush: false`, `lashes: false`, `lash` (lash color), `ears: false`, `arm` (angle of the arms, 36),
+Character options besides the template: `shineAmount` (0-1 strength of the hair highlight, .15 for dark hair), `shine: false`, `blush` (soft cheeks and lids; a color, `false`, or `'lines'` for three drawn strokes), `lashes: false` (no points, faint blush), `liner` (colored outer eye corner: `true` = warm red, or a color; off by default), `lash` (lash color), `ears: false`, `arm` (angle of the arms, 36),
 `head` (head size, 1.06; 1.15 younger).
-`face` defaults: `cheek` 1, `taper` 2, `point` .66, `nose` 1, `eyeX` .165, `eyeY` -.1, `eyeW` 1, `eyeH` 1, `tilt` 0 (degrees), `browY` .108 (above the eye center), `brow` 1 (thickness), `browTilt` 0 (+ stern, - worried, up to .02), `mouthY` -.33, `mouthW` 1, `chin` 1 (forward in profile, .4 to 1.6). Leave positions alone; change sizes by 10-25%.
+`face` defaults: `cheek` 1, `taper` 2, `point` .66, `nose` 1, `eyeX` .181, `eyeY` -.15, `eyeW` 1, `eyeH` 1, `tilt` 0 (degrees), `browY` .155 (above the eye center), `brow` 1 (thickness), `browTilt` 0 (+ stern, - worried, up to .02), `mouthY` -.376, `mouthW` 1, `chin` 1 (forward in profile, .4 to 1.6). Leave positions alone; change sizes by 10-25%.
 
 ## Objects: `add`
 Build them from simple shapes: `{ on, at, turn, scale, upright, parts: [ { shape, size, at, turn, color, metal, glow, flat }, ... ] }`. Parts are placed in the object's own axes, then the whole object moves. A single shape needs no `parts`.
@@ -152,7 +152,7 @@ Build them from simple shapes: `{ on, at, turn, scale, upright, parts: [ { shape
 Colors that glow: `glow: true` (exported as emissive; the engine's bloom does the rest). `flat: true` is unlit without glow. `mirror: true` doubles an object on head or trunk.
 Sizes to keep in mind: head surface x ±.37, front z +.35, back -.42, top +.5, hair adds about .1. Chest front z about +.27, back -.27. Each piece must sink about .02 into its neighbor.
 
-**Where things sit** (`at`, `turn` for `on`): hat `head` [0, .36, -.04], inner radius .48. Ears, horns `head` [±.27, .47, 0], leaning out 16-28 degrees. Lens frames `head` [±.165, -.1, .405], turned ±12. Backpack `chest` [0, -.12, -.38] for a depth of .3. Quiver `chest` [-.08, -.02, -.35], `turn: [0, 0, -28]`. Side bag `hips` [.6, -.12, -.02], `turn: [0, 80, 0]`. Shield `forearm.L` [.46, -.31, .04], `turn: [0, 0, -54]`, with a peg behind it that reaches the arm: `cylinder` [.12, .22] at [0, -.1, 0]. Tail `hips` from [0, -.02, -.2].
+**Where things sit** (`at`, `turn` for `on`): hat `head` [0, .36, -.065], inner radius .48. Ears, horns `head` [±.27, .47, 0], leaning out 16-28 degrees. Lens frames `head` [±.181, -.15, .375], turned ±12. Backpack `chest` [0, -.12, -.38] for a depth of .3. Quiver `chest` [-.08, -.02, -.35], `turn: [0, 0, -28]`. Side bag `hips` [.6, -.12, -.02], `turn: [0, 80, 0]`. Shield `forearm.L` [.46, -.31, .04], `turn: [0, 0, -54]`, with a peg behind it that reaches the arm: `cylinder` [.12, .22] at [0, -.1, 0]. Tail `hips` from [0, -.02, -.2].
 Four worked examples in `items.js`, one for each way an object meets the body: `longbow` (grip in the fist), `lantern` (groups and glow), `straw-hat`, `glasses`. Use them as `{ item: 'lantern', colors: ['#..'] }` or copy the nearest into `parts` and change it.
 
 **Long handles** are gripped near the middle: center of the shaft at y 0 to .6. With the shaft only above the fist, a staff or trident stands far above the head.
