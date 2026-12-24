@@ -82,13 +82,13 @@ Built from **locks**, not strands and not one mass.
 ## 5. Clothing
 **A garment is an offset of the body part it covers, cut with crisp lines, given thickness and edged.** Four steps, with any tool:
 1. Offset: tight .01-.02, shirt .03, jacket .05-.07, plus flare toward the openings.
-2. Cut hem, front opening, neckline, cuffs. The cut line is design: V, asymmetry, points.
+2. Cut hem, front opening, neckline, cuffs. The cut line is design: straight, curved, pointed, slanted.
 3. Thickness .02-.03, lining in a contrasting color. Seen in sleeves, collars, coat tails.
 4. Edge trim .03-.05 wide, one metal or accent color for the entire outfit.
 
 Hanging pieces (skirt, coat tail, cape, ribbon) are **sheets**: a grid from waist to hem that flares, with pleats or a slight wave, and enough clearance from the layer below.
 
-- Layer plan: base layer, main garment, one long moving element, belt or strap, asymmetric accent, one hero accessory.
+- Layer plan: base layer, main garment, one long moving element, something that holds it together, one memorable piece. Which ones: `../core/design.md`.
 - **60-30-10:** main color, second, accent. Repeat the accent in at least three places: bow, lining, sleeve band.
 - Detail in clusters: chest, waist, cuffs, boots. Leave quiet areas between.
 - Folds only at elbow, armpit, waist, knee and boot shaft; 2-4 broad ones. No fine wrinkles: they become dirt under two-tone light.
@@ -112,7 +112,7 @@ SDF or sculpt meshes are fine for prototypes and static use. For close-up animat
 ## 7. Failures
 | Symptom | Cause and fix |
 |---|---|
-| Looks like a doll or mannequin | equal locks, straight limbs, symmetrical outfit: vary sizes, add curves, one asymmetry |
+| Looks like a doll or mannequin | equal locks, straight limbs, no idea behind the outfit: vary sizes, add curves, `../core/design.md` |
 | Looks realistic with big eyes | nose, lips, eyelid folds too modeled: `anime-face.md` |
 | Paper-thin clothes | no thickness, lining or trim |
 | Lower layer pokes through | too little clearance, or hidden parts not removed |

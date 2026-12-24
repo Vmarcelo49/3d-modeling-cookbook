@@ -4,7 +4,7 @@ Turns a short description file into a finished character: body, face, hair, laye
 The parts are neutral. A good result depends on **what you combine and change**, so do not ship the template or a cast member with new colors. The build compares your file with them and prints `MUST FIX design` with every value you have not decided yet.
 
 ## Steps
-1. Write five lines first: who, silhouette idea, main color / second color / accent, hero item, one asymmetry.
+1. Read `../../core/design.md` (one page) and write the short plan it asks for: subject, outline, colors, the one memorable thing.
 2. Copy `template.js` to your work folder and fill it in. The file is CommonJS: `module.exports = { ... }`. Build:
    `node <skill>/starters/anime-figure/build.mjs hero.glb hero.js` (about 25 s; it already runs the checks and writes the picture `hero-review.png`, no separate review needed)
 3. Open `hero-review.png`. Fix everything under MUST FIX and every "no" of the printed questions. Rebuild. Plan for 3 to 5 rounds: the first shows proportions, the next ones make the design.
@@ -13,13 +13,14 @@ The parts are neutral. A good result depends on **what you combine and change**,
 
 A misspelled option stops the build and prints the valid names. `node build.mjs --help` lists all of them.
 
-## Design rules that decide the quality
-- **Silhouette:** at least one large shape that leaves the body outline: long hair, tail, coat, cape, big glove, hat, tool, wide sleeves.
-- **Layers:** three on the upper body or around the hips, for example shirt + jacket + strap, or trousers + apron + belt.
-- **Colors:** one main (60%), one second (30%), one accent (10%). Use the accent in three or more places: `edge`, `lining`, `tieColor`, buckle. Dark boots ground the figure.
+## From the plan to the options
+`../../core/design.md` decides *what*; this is *how* in this builder.
+- **Silhouette:** something large leaves the body outline: hair, garment, headgear, something carried.
+- **Layers:** clothes look made when they lie over each other; how many depends on the person. A swimmer has one, a traveler four.
+- **Colors:** one main (60%), one second (30%), one accent (10%). Repeat the accent in a few places, small: `edge`, `lining`, `tieColor`, buckle. Something dark near the ground gives weight.
   Hair contrasts with the clothes next to it. Neighboring layers differ clearly in lightness, also a scarf or cape lining against the garment below it.
-- **Edges:** give every outer garment an `edge` in the same accent. This one option adds the most finish.
-- **Asymmetry:** one glove, one pauldron, a strap, a tool, a tilted belt.
+- **Edges:** an `edge` finishes a garment. Give it to the pieces that should be seen first.
+- **Symmetry:** optional. Break it only when this person has a reason to; many good designs are symmetrical.
 - **Mood:** cheerful is `round` or `gentle` eyes, `smile` or `open`, light warm colors. Serious is `sharp`, `calm`, `browTilt: .01`. Older or sturdier: `body` type `stocky` or `elder`, `face.taper` 2.5, `face.eyeH` .85.
 - **Body:** never leave it at `average`. Even under a coat, shoulders, hips and leg length change the outline.
 
@@ -30,7 +31,7 @@ Values that still read when the whole figure is seen small. Combine and adjust t
 |---|---|
 | final height | `meters: 1.6` woman, 1.75 man, 1.5 teenager, 1.2 child: soles to top of the head without hair. Doors are 2.15 high, more in `../../core/scale.md` |
 | tool, weapon, staff in the hand | **both** `hold: 'R'` (only closes the hand) **and** the object: `add: [{ on: 'hand.R', parts: [...] }]`. Handle .06-.08 thick, heads .3-.5 large, or they vanish |
-| big glove, work glove | `gloves: { side: 'L', size: .06, cuff: .08, from: 1.35, edge }`. Keep the fingers; `fingers: false` cuts them off |
+| thick work gloves | `gloves: { size: .06, cuff: .08, from: 1.35, edge }`, `side` for one hand only. Keep the fingers; `fingers: false` cuts them off |
 | gauntlet, bracer | `gloves: { fingers: false, from: 1.3 }` |
 | sturdy boots / elegant boots | `loose: .07, heel: .05, top: 1.5, straps: [.6, 1.1]` / `loose: .02, heel: .13, top: 1.9` |
 | ponytail, twin tails, bun, topknot | `hair: 'tied'` with `tie: 'high'`, `'twin'`; bun: `tail: false`, topknot: `tie: 'top', tail: false` |
@@ -191,7 +192,8 @@ Extra hair locks: `locks: [{ p: [[x, y, z], ...], w: .1 }]` in head space (cente
 |---|---|
 | Profile without an eye | side locks too far forward: own `locks` stay at z below .17 at eye height |
 | Same body as every other character | `body` still average: type plus three sliders |
-| Looks like a plain mannequin | fewer than three layers, no `edge`, no large shape: see design rules |
+| Looks like a plain mannequin | no memorable thing, no large shape, nothing lies over anything: back to the plan, `../../core/design.md` |
+| `MUST FIX hidden` | an object lies inside clothes, hair or body: move `at` outward until it only sinks in a little, or make it larger |
 | `MUST FIX layer` | two garments pass through each other at that height: change `loose`, `flare` or `hem` as the line says |
 | `CONSIDER color` | neighbors of nearly the same color melt together: one clearly lighter, or both exactly equal |
 | Lower layer shows through | raise `over`, or `loose` of the outer garment |

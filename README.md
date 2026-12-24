@@ -24,7 +24,7 @@ The three files behind this picture are in `examples/beach-duo/`.
 | Path | What it is |
 |---|---|
 | `SKILL.md` | the decision map: reads which guide a task needs, then builds |
-| `core/` | techniques, styles, scale, game-ready pass, character editor, anime shading |
+| `core/` | design (how to avoid the generic look), techniques, styles, scale, game-ready pass, character editor, anime shading |
 | `human/` `creatures/` `objects/` `environment/` `effects/` | focused guides: bodies and parts, hybrids, animals, vehicles/weapons, architecture/water/weather, auras |
 | `starters/` | working builders: anime figure (with blinking, speech and expressions), toy avatar, creature, machine (vehicles/weapons), building kit, effects, human figure, cookbook recipes; shared parts: `body.js` (two bases with sliders), `hands.js` (16 poses as clips), `moves.js` (walk, run, jump, attack, hurt, death for any body), `gaits.js` (walk, gallop, trot, flight for any animal), `swing.js` (bones and movement for hair, skirts, capes), `limbs.js` (tentacles, tails, animal legs), `poses.js` (arm poses as clips), `effects/props.js` (worked examples for the beach stage) |
 | `scripts/` | `preview.mjs` (contact sheets, any GLB), `review.mjs` (checks + one picture), `check.mjs` (loose pieces, weights, hands, face, size, sliding feet), `fresh.mjs` (tells when a file is still the example), `sdfkit.js` (shapes, lofts, meshing, GLB export) |

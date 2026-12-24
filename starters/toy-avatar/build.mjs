@@ -29,4 +29,4 @@ try { parts = who.flatMap((n, i) => {
 writeFileSync(out, K.toGLB(parts, { bones, clips, scale: tall / 2.1 / (solo ? list[who[0]].size || 1 : 1) })); if (solo) console.log(`final height ${tall.toFixed(2)} m to the top of the head`);
 console.log(who.join(), parts.map(p => p.name + ' ' + p.mesh.idx.length / 3).join(', '));
 if (own) { const t = fresh(list.me, { template, ...cast }); if (t) console.log(t); }
-if (review) process.stdout.write(spawnSync(process.execPath, [join(here, '../../scripts/review.mjs'), out, '--mitten', '1'], { encoding: 'utf8' }).stdout);
+if (review) process.stdout.write(spawnSync(process.execPath, [join(here, '../../scripts/review.mjs'), out, '--built', '1', '--mitten', '1'], { encoding: 'utf8' }).stdout);

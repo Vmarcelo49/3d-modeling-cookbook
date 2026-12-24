@@ -35,4 +35,4 @@ try { parts = who.flatMap(n => {
 }); } catch (e) { fail(/^(Type|Reference|Range)Error/.test(e.name) ? e.stack.split('\n').slice(0, 5).join('\n') : e.message); }
 writeFileSync(out, K.toGLB(parts, { bones, scale, clips })); if (solo) { const b = parts.filter(p => p.name !== 'outline').map(p => K.stats(p.mesh)), d = k => ((Math.max(...b.map(v => v.hi[k])) - Math.min(...b.map(v => v.lo[k]))) * scale).toFixed(2); console.log(`${scale} m at the shoulder; whole model ${d(1)} m high, ${d(2)} long, ${d(0)} wide`); }
 if (who[0] === 'me') { const t = fresh(list.me, { template, ...cast }); if (t) console.log(t); }
-if (solo && review) process.stdout.write(spawnSync(process.execPath, [join(here, '../../scripts/review.mjs'), out], { encoding: 'utf8' }).stdout);
+if (solo && review) process.stdout.write(spawnSync(process.execPath, [join(here, '../../scripts/review.mjs'), out, '--built', '1'], { encoding: 'utf8' }).stdout);

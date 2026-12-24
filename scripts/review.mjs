@@ -3,12 +3,13 @@
  *   node review.mjs model.glb [review.png] [--style toon|clay|color] [--static 1] [--extra q@hand.R,front@foot.L] [--mitten 1: hands without fingers are wanted]
  * Rows: whole body, body in a walking pose, close-ups of the head, for people also the hands (the last one as a fist, from the clip in the file) and moments of the movements. A clip "pose|..." in the file is shown too; a person without legs gets views from above and below. Then open the picture and answer the questions printed below it. */
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const pos = [], o = { style: 'toon' }; for (let i = 2, a = process.argv; i < a.length; i++) a[i].startsWith('--') ? o[a[i].slice(2)] = a[++i] : pos.push(a[i]);
 if (!pos[0]) { console.error('usage: node review.mjs model.glb [review.png]'); process.exit(2); }
 const here = dirname(fileURLToPath(import.meta.url)), out = pos[1] || pos[0].replace(/\.glb$/i, '') + '-review.png', b = readFileSync(pos[0]), g = JSON.parse(b.toString('utf8', 20, 20 + b.readUInt32LE(12))), rig = !!g.skins, clips = (g.animations || []).map(a => a.name), bone = n => (g.nodes || []).some(k => k.name === n), hands = bone('index1.L') && bone('index1.R'), person = (g.nodes || []).some(n => n.name === 'head'), beast = (g.nodes || []).some(n => /^(hindpaw|forepaw)/.test(n.name || ''));
+const first = o.built && !existsSync(out); // a builder made this file for the first time
 const kind = o.kind || (beast ? 'creature' : person ? 'person' : 'prop');
 const poses = clips.filter(c => c.startsWith('pose|')), legless = person && !beast && rig && !bone('thigh.L') && !bone('shin.L');
 const swings = clips.includes('move|walk') && (g.nodes || []).some(n => /^(skirt-front|cape|panel)1/.test(n.name || '')); // cloth on its own bones is only right in a clip
@@ -70,4 +71,5 @@ if (clips.some(c => c.startsWith('move|'))) ASK.person += `\n${legless ? 12 : 11
 if (clips.includes('face|happy')) ASK.person += `\n${legless ? 13 : 12}. Expressions. YES if happy, angry and surprised can be told apart at once, nothing shows through the closed eyes, and hair or glasses do not hide the mouth.`;
 if (!ASK[kind]) { console.error(`--kind ${kind} unknown. Available: ${Object.keys(ASK).join(', ')}`); process.exit(2); }
 console.log(`\nLOOK at ${out} and answer honestly, then fix every "no" (largest first) and build again:\n${ASK[kind]}\nOne "no" means: not finished. Fix it, build, look again. Hand over with an open "no" only after five rounds, and then name each one to the user.`);
+if (first) console.log(`\nDRAFT: this is the first build. It is never the one to deliver. Look at the picture and write down its three weakest points: one about the outline or the idea (core/design.md), one about parts that hide, collide or look unfinished, one about color. Change the file for all three, build again, and compare.`);
 process.exit(c.status);

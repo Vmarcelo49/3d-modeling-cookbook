@@ -39,13 +39,14 @@ function stretch(B) {
 
 // ---------- garment: a field, cut by keep() >= 0, edged, thinned, given real thickness ----------
 function cloth(field, { lo, hi, h = .035, keep, color, edge, edgeW = .035, edgeBy = keep, // edgeBy: another cut for the border color, when a part of the edge lies hidden
-   paint = [], thick = .02, lining, tol = .006 }) {
+   paint = [], thick = .02, lining, tol = .006, even }) { // even: the border keeps its width where the cut runs almost along the surface
   const c = rgb(color); let m = K.surfaceNets(field, { lo, hi, h, color: () => c });
   if (keep) m = K.trim(m, keep);
   m = K.simplify(m, { tol, sdf: field });
   // broad color areas after simplifying: [value(x,y,z), from, to, color]. Two half-space cuts, so each edge is cut once per pass
   for (const [fn, a, b, col] of paint) { m = K.paint(m, (x, y, z) => a - fn(x, y, z), rgb(col)); if (b != null) m = K.paint(m, (x, y, z) => b - fn(x, y, z), c); }
-  if (edge) m = K.paint(m, (x, y, z) => edgeBy(x, y, z) - edgeW, rgb(edge));
+  const flat = (x, y, z, nx, ny, nz) => { const e = .01, v = edgeBy(x, y, z), g = [edgeBy(x + e, y, z) - edgeBy(x - e, y, z), edgeBy(x, y + e, z) - edgeBy(x, y - e, z), edgeBy(x, y, z + e) - edgeBy(x, y, z - e)].map(q => q / (2 * e)), n = norm([nx, ny, nz]), a = dot(g, n); return v / clamp(hypot(...g.map((q, k) => q - a * n[k])), .22, 1.1) - edgeW; };
+  if (edge) m = K.paint(m, even ? flat : (x, y, z) => edgeBy(x, y, z) - edgeW, rgb(edge));
   if (thick) m = thicken(m, thick, { lining: rgb(lining || color).map(v => v * (lining ? 1 : .6)), rim: edge && rgb(edge), near: keep && ((x, y, z) => keep(x, y, z) < .3) });
   m.cover = { field, keep: keep || (() => 1) }; return m;
 }
@@ -153,7 +154,7 @@ const WEAR = {
     const covered = B.wear && B.wear.collar, cut = (x, y, z) => { const t = B.along(x, y, z), arm = t > .2 && B.armF(x, y, z) < B.clothed(x, y, z), gap = mix(o0, o1, clamp((y - c.hem) / (5.75 - c.hem)) ** 1.3); return min(arm ? (sl - t) * 1.1 : y - c.hem, z > 0 && !arm ? (abs(x) - gap) * .9 : 1); };
     // neck hole. Below a collar it follows the wall of the collar and ends there, instead of climbing the neck inside it
     const hole = (x, y, z) => covered ? hypot(x / 1.12, z + .08) - B.collar + .045 - .7 * clamp(y - 5.72, 0, .16) + 4 * max(0, 5.7 - y) : min(5.82 - .5 * max(0, z) - y, hypot(x, (z + .08) * .95) - B.collar + .07 + 4 * max(0, (z > 0 ? 5.62 : 5.71) - y)), /* a level cut at the base of the neck: a border that runs along the neck would tear */ keep = (x, y, z) => min(cut(x, y, z), hole(x, y, z));
-    const r = B.wr[0] + .35; put('jacket', cloth(field, { lo: [-r, min(3.6, c.hem - .15), -max(B.lim.k + .1, side)], hi: [r, 6.05, max(B.lim.f + .1, side)], h: .036, keep, color: c.color, edge: c.edge, edgeW: .04, edgeBy: covered ? cut : keep, thick: .03, lining: c.lining, paint: c.sleeveBand ? [[(x, y, z) => B.along(x, y, z) - 5 * max(0, B.sh[0] + .15 - abs(x)), ...c.sleeveBand]] : [] }));
+    const r = B.wr[0] + .35; put('jacket', cloth(field, { even: true, lo: [-r, min(3.6, c.hem - .15), -max(B.lim.k + .1, side)], hi: [r, 6.05, max(B.lim.f + .1, side)], h: .036, keep, color: c.color, edge: c.edge, edgeW: .04, edgeBy: covered ? cut : keep, thick: .03, lining: c.lining, paint: c.sleeveBand ? [[(x, y, z) => B.along(x, y, z) - 5 * max(0, B.sh[0] + .15 - abs(x)), ...c.sleeveBand]] : [] }));
   },
   collar: (B, c, put) => { const h = c.height ?? .3, gap = c.gap ?? .5; put('collar', panel((u, v) => { const a = mix(gap, 2 * PI - gap, u), fr = (1 + cos(a)) / 2, r = B.collar + (c.spread ?? .1) * v * (1 - .3 * fr), x = sin(a) * r * 1.12, z = cos(a) * r - .08, y0 = 5.72 - .1 * fr, top = y0 + h * (.3 + .7 * sqrt(sin(PI * clamp(u, .002, .998)))); let y = y0; if (v < .01) while (y > 5.4 && B.clothed(x, y, z) > .02) y -= .02; return [x, mix(y, top, v), z]; }, { nu: 26, nv: 5, color: c.color, lining: c.lining, edge: c.edge, edgeW: .05, sides: 'uV', thick: .03 })); },
   // cone with pleats, or a coat skirt when open > 0 (radians left free at the front) and slit at the back
@@ -249,6 +250,15 @@ function layerNotes(parts, wear) {
   for (const [a, b] of NEXT) { const p = color(a), q = color(b); if (!p || !q || p.toLowerCase() === q.toLowerCase()) continue; const d = hypot(...vsub(LAB(p), LAB(q))); if (d < 9.5) text.push(`CONSIDER color: ${a} ${p} and ${b} ${q} are almost equal, so they read as one piece. Make one clearly lighter, or give both exactly the same color if they belong together.`); }
   return Object.assign(text, { raw: out });
 }
+// how much of an object stays hidden behind clothes, hair or body even from the best side: rays toward twelve cameras around the figure
+function hiddenShare(m, parts) {
+  const near = [], box = [0, 1, 2].map(k => { let a = 9, b = -9; for (let i = k; i < m.pos.length; i += 3) { a = min(a, m.pos[i]); b = max(b, m.pos[i]); } return k === 1 ? [a - .2, b + .6] : [-3, 3]; }); /* the whole width: rays may leave on the far side of the body */
+  for (const { mesh: q } of parts) for (let i = 0; i < q.idx.length; i += 3) { const v = [0, 1, 2].map(k => { const a = 3 * q.idx[i + k]; return [q.pos[a], q.pos[a + 1], q.pos[a + 2]]; }); if (box.every(([a, b], k) => v[0][k] > a && v[0][k] < b)) near.push([v[0], vsub(v[1], v[0]), vsub(v[2], v[0])]); }
+  const hits = (o, d) => near.some(([a, e1, e2]) => { const p = cross(d, e2), k = dot(e1, p); if (abs(k) < 1e-9) return false; const s = vsub(o, a), u = dot(s, p) / k; if (u < 0 || u > 1) return false; const q = cross(s, e1), w = dot(d, q) / k; return w >= 0 && u + w <= 1 && dot(e2, q) / k > .002; });
+  const n = m.idx.length / 3, area = Array.from({ length: n }, (_, i) => { const v = [0, 1, 2].map(k => { const a = 3 * m.idx[3 * i + k]; return [m.pos[a], m.pos[a + 1], m.pos[a + 2]]; }), c = cross(vsub(v[1], v[0]), vsub(v[2], v[0])); return { s: hypot(...c), n: c, p: [0, 1, 2].map(k => (v[0][k] + v[1][k] + v[2][k]) / 3) }; }), all = area.reduce((t, a) => t + a.s, 0);
+  let sum = 0; const step = all / 80, pts = []; for (const a of area) { sum += a.s; if (sum < step) continue; const w = Math.floor(sum / step); sum -= w * step; const o = norm(a.n); pts.push([add(a.p, o, .004), o, w]); }
+  return 1 - max(...Array.from({ length: 12 }, (_, i) => { const d = norm([sin(i * PI / 6), .12, cos(i * PI / 6)]); let seen = 0, whole = 0; for (const [p, o, w] of pts) { const c = dot(d, o) * w; if (c <= 0) continue; whole += c; if (!hits(p, d)) seen += c; } return whole ? seen / whole : 0; }));
+}
 function dropBuried(m, inside, gone) { // gone: may vanish completely
   const n = m.pos.length / 3, up = Array.from({ length: n }, (_, i) => i), top = a => { while (up[a] !== a) a = up[a] = up[up[a]]; return a; }, all = [...m.idx, ...(m.shell || [])], out = new Set(), seen = new Set();
   for (let i = 0; i < all.length; i += 3) { up[top(all[i])] = top(all[i + 1]); up[top(all[i + 1])] = top(all[i + 2]); }
@@ -303,12 +313,13 @@ function figure(spec, { quality = 1, line = .0075, rig = true } = {}) {
   const H = makeHead(P), dress = (x, y, z) => y > -.35 ? 9 : min(B.torso(x * hs, y * hs + up[1], z * hs) - (P.hairClear ?? .1), y < -1.9 ? B.core(abs(x), y * hs + up[1], z * hs) - .3 : 9), hr = P.hair && P.hair !== 'none' ? makeHair(P, H, dress, q) : null, hd = headMeshes(P, q, hr && hr.shadow);
   put('face', K.place(hd.face, hs, up), 'face'); put('rim', K.place(hd.rim, hs, up), 'face-rim'); put('eyes', K.place(hd.flat, hs, up), 'face-drawn');
   if (hr) { put('hair', K.place(hr.mesh, hs, up), 'hair'); parts[parts.length - 1].tails = hr.tails.map(l => ({ ...l, root: add(up, l.root, hs) })); if (hr.shine) put('shine', K.place(hr.shine, hs, up), 'hair2'); if (hr.ties) put('tie', K.place(hr.ties, hs, up), 'cloth', 'head'); }
-  for (const a of [].concat(P.add || [])) { const [l, bone] = prop(a, B, hs, up); for (const [m, kind] of l) put('prop', m, kind, bone); }
+  const things = [].concat(P.add || []).map((a, i) => { const [l, bone] = prop(a, B, hs, up); for (const [m, kind] of l) put('prop', m, kind, bone); return { mesh: K.merge(l.map(q => q[0])), bone, name: a.item || `add[${i}]` }; });
   if (P.beard) put('beard', K.place(makeBeard(P, H, dress), hs, up), 'hair', 'head');
   // dress: a piece grown from the bare body. keep(x, y, z, arm) >= 0 says where it is; arm: 0 on trunk and legs, 1 elbow, 2 wrist. over: distance from the skin
   const grow = (name, { over = .022, low = B.box.lo[1], high = B.box.hi[1], keep = () => 1, kind = 'cloth', follow = 'body', ...c }) => { const k = (x, y, z) => keep(x, y, z, B.onArm(x, y, z)); put(name, cloth(typeof over === 'function' ? (x, y, z) => B.close(x, y, z) - over(x, y, z) : tight(B.close, over), { lo: [B.box.lo[0], low, B.box.lo[2]], hi: [B.box.hi[0], high, B.box.hi[2]], ...c, keep: k }), kind, follow); };
   if (P.extra) P.extra({ B, P, K, put, cloth, panel, band, lathe, dress: grow, print: (field, list, o = {}) => printed((n, m, k) => put(n, m, k, 'body'), o.name || 'print', field, list, o), HEAD: up, headScale: hs });
   const notes = layerNotes(parts.map(p => ({ ...p, mesh: p.whole || p.mesh })), wear);
+  for (const t of things) { const h = /^hand/.test(t.bone) ? 0 : hiddenShare(t.mesh, parts.filter(p => p.name !== 'prop')); if (h > .4) notes.push(`MUST FIX hidden: the object ${t.name} on "${t.bone}" is ${Math.round(h * 100)}% hidden by clothes, hair or body even from its best side. Move "at" outward until it only sinks in a little, or make it larger.`); }
   for (const a of P.accessories || []) if (ACCESSORY[a.kind]) for (const [m, kind] of ACCESSORY[a.kind](a, H)) put('accessory', K.place(m, hs, up), kind);
   // contour: darker tone of each part's color; thin on hair, none around the nose
   const ink = c => c.map((v, i) => v * [.42, .32, .4][i]), fl = faceLine(line * .75), W = { face: (x, y, z) => fl(x / hs, (y - up[1]) / hs, z / hs), hair: line * .8, cloth: line, metal: line, skin: line * .8 };

@@ -35,7 +35,7 @@ a wrong guess would waste the work.
 Building a model in code from basic shapes takes hours and usually ends as tubes and boxes. **Start from a builder** and spend the effort on design, rounds of looking, and the
 special items of the request. The builders are neutral parts lists, not fixed characters.
 
-**Before opening a template, write four lines:** who or what it is; the outline in three words; the feature people will remember; what no ready part covers. Then fill in the file from these lines, not from the values that stand in it.
+**Before opening a template, read `core/design.md` (one page) and write its short plan:** who or what it is; the outline in three words; the colors; the one thing people will remember; what no ready part covers. Change every line that would fit any other request too. Then fill in the file from the plan, not from the values that stand in it.
 
 | Wanted | Start with | Read |
 |---|---|---|
@@ -97,6 +97,7 @@ The routes in section 3 are for work without a builder, or for questions the bui
 | Need | Read |
 |---|---|
 | Choosing or using a technique (SDF, box modeling, sculpt, tubes, cards) | `core/techniques.md` |
+| **What it should be**: vague request, generic result, looks like every other one | `core/design.md` |
 | Picking a look: realistic, anime/toon, low poly, chibi | `core/styles.md` |
 | Real sizes, several models that must fit together, a chibi world | `core/scale.md` |
 | Rig, weights, polycount, LOD, UV, export to an engine | `core/game-ready.md` |

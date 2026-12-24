@@ -6,7 +6,7 @@ module.exports = {
   hands: { L: 'relaxed' },  // built-in pose per hand: open fist point peace thumb-up ... or { pose: 'fist', index: 0 }
   meters: 1.6,             // final height, soles to top of the head without hair. Woman 1.6, man 1.75, teenager 1.5, child 1.2. Doors are 2.15
   skin: '#e9b796',
-  hold: 'R',               // hand closed around a handle: 'L', 'R', 'both', or leave out
+  // hold: 'R',            // only with something in the hand: 'L', 'R' or 'both' close around a handle
   moves: { weight: 1, posture: 0 }, // how this person walks and fights: weight .5 light .. 2.5 heavy, posture -1 bent .. 1 proud. More: ../../human/movement.md
   // head
   eyes: 'round',           // round | sharp | gentle
@@ -27,13 +27,6 @@ module.exports = {
   },
   // other limbs instead of legs (mermaid, octopus, centaur): legs: false, limbs: [...], see human/hybrids.md. A gesture: poses: { greet: { R: 'raise' } }
   // objects from simple shapes, see "Objects" in GUIDE.md. Sizes in head heights
-  add: [
-    { on: 'hips', at: [.66, -.12, -.02], turn: [0, 80, 0], parts: [ // a side bag with flap and buckle
-      { shape: 'box', size: [.5, .42, .2], color: '#7a5233', round: .06 },
-      { shape: 'box', size: [.53, .24, .23], at: [0, .11, .005], color: '#5d3b27', round: .05 },
-      { shape: 'box', size: [.08, .1, .04], at: [0, 0, .125], color: '#c9a24a', metal: true } ] },
-    { on: 'hand.R', parts: [ // a torch: +y runs out of the fist, forward while the arm hangs, up when the elbow bends
-      { shape: 'cylinder', size: [.08, 1.2], at: [0, .2, 0], color: '#7a5233' },
-      { shape: 'ball', size: [.22, .4, .22], at: [0, .92, 0], color: '#ffb04a', glow: true } ] },
-  ],
+  // { on: 'head', at: [x, y, z], turn: [0, 0, 0], parts: [{ shape: 'box', size: [w, h, d], at: [0, 0, 0], color: '#......' }, ...] }
+  add: [],
 };
